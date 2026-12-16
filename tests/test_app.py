@@ -1,9 +1,11 @@
 import io
-import pytest
 from unittest.mock import patch
+
+import pytest
+from google.genai import errors as genai_errors
 from werkzeug.exceptions import TooManyRequests
 
-from app import app, handle_unexpected_exception
+from app import app
 
 
 @pytest.fixture
@@ -126,9 +128,9 @@ def test_simplify_valid_pdf_upload(mock_save, mock_audio, mock_simplify, mock_ex
         "document": (io.BytesIO(pdf_content), "scheme_doc.pdf"),
         "consent": "true",
     }
-    
+
     response = client.post("/simplify", data=data, content_type="multipart/form-data")
-    
+
     assert response.status_code == 200
     json_data = response.get_json()
     assert json_data["scheme_name"] == "scheme_doc"
@@ -226,8 +228,6 @@ def test_qr_code_generation(client):
     res_invalid = client.get("/qr/invalid-slug-12345.png")
     assert res_invalid.status_code == 404
 
-from google.genai import errors as genai_errors
-
 @patch("app.is_gemini_available", return_value=True)
 @patch("werkzeug.datastructures.FileStorage.save", return_value=None)
 @patch("app.validate_pdf_content", return_value=(True, ""))
@@ -235,7 +235,6 @@ from google.genai import errors as genai_errors
 @patch("app.simplify_document")
 def test_simplify_pdf_gemini_server_error_returns_json_503(mock_simplify, mock_extract, mock_validate, mock_save, mock_gemini, client):
     mock_simplify.side_effect = genai_errors.ServerError(code=503, response_json={}, response=None)
-    data = {"scheme_name": "test"}
     file = (io.BytesIO(b"%PDF-1.4\nTest"), "test.pdf")
     res = client.post("/simplify", data={"document": file, "scheme_name": "test", "consent": "true"}, content_type="multipart/form-data")
     assert res.status_code == 503

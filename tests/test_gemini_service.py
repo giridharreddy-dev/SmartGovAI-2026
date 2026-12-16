@@ -1,8 +1,11 @@
-import pytest
 from unittest.mock import MagicMock, patch
 
-from services.gemini_service import simplify_document
+import pytest
+from google.genai import errors as genai_errors
+
 from services import gemini_service
+from services.gemini_service import simplify_document
+
 
 @pytest.fixture(autouse=True)
 def clear_gemini_caches():
@@ -93,9 +96,6 @@ def test_client_not_available(mock_get_client):
 
     with pytest.raises(RuntimeError):
         simplify_document("abc", "scheme")
-
-import services.gemini_service as gemini_service
-from google.genai import errors as genai_errors
 
 @patch("services.gemini_service._call_gemini")
 @patch("services.gemini_service.get_client")

@@ -1,31 +1,36 @@
 # Python artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
 
-**pycache**/
-_.py[cod]
-_.pyo
-\*.pyd
-
-# Virtual environment
-
-myenv/
+# Virtual environments
+.venv/
 venv/
+myenv/
 
-# Environment
-
+# Environment and local runtime state
 .env
-
-# Local runtime
-
 uploads/
-\*.db
+*.db
+*.log
+static/audio/dynamic/
 .DS_Store
+Thumbs.db
+Desktop.ini
 
-# Git and CI
+# Tooling caches and coverage artifacts
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
 
+# Git, CI, scratch, tests, and docs not required in production image
 .git/
 .github/
-
-# Tests and docs not required in production image
-
+scratch/
 tests/
-\*.md
+*.md

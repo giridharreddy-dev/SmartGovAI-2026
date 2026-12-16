@@ -8,15 +8,14 @@ import threading
 import time
 from collections import OrderedDict
 from functools import lru_cache
-from typing import Any, Dict
+from typing import Any
 
 from config import GEMINI_MAX_RETRIES, GEMINI_RETRY_BASE_DELAY, GEMINI_RETRY_MAX_DELAY, MODEL_NAME
 from logger_config import logger
 
 try:
     from google import genai
-    from google.genai import types
-    from google.genai import Client
+    from google.genai import Client, types
     from google.genai import errors as genai_errors
 except ImportError:
     genai = None
@@ -25,7 +24,7 @@ except ImportError:
     genai_errors = None
 
 _GEMINI_CACHE_SIZE = 64
-_gemini_response_cache: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+_gemini_response_cache: "OrderedDict[str, dict[str, Any]]" = OrderedDict()
 _gemini_pending: dict[str, threading.Event] = {}
 _gemini_lock = threading.Lock()
 
@@ -36,7 +35,7 @@ def get_client() -> Client | None:
     if genai and api_key:
         try:
             return genai.Client(api_key=api_key)
-        except Exception as e:
+        except (ValueError, RuntimeError, OSError, TypeError) as e:
             logger.error("Failed to initialize Gemini client: %s", e)
             return None
     return None
@@ -57,7 +56,7 @@ def _prune_gemini_cache() -> None:
         _gemini_response_cache.popitem(last=False)
 
 
-def validate_gemini_response(data: Any) -> Dict[str, Any]:
+def validate_gemini_response(data: Any) -> dict[str, Any]:
     """Strictly validate the structure and types of the Gemini JSON response."""
     if not isinstance(data, dict):
         raise ValueError("AI response is not a JSON object.")
@@ -79,7 +78,7 @@ def validate_gemini_response(data: Any) -> Dict[str, Any]:
     return data
 
 
-def _call_gemini(client: Client, complex_text: str, scheme_name: str) -> Dict[str, Any]:
+def _call_gemini(client: Client, complex_text: str, scheme_name: str) -> dict[str, Any]:
     prompt = f'''You are SmartGovAI, an assistant that extracts and simplifies Indian government health scheme documents for rural Andhra Pradesh citizens.
 
 IMPORTANT SECURITY INSTRUCTION:
@@ -143,7 +142,7 @@ Return strictly this JSON object and nothing else:
         parsed_data = json.loads(raw_text)
     except json.JSONDecodeError as e:
         logger.exception("Gemini returned invalid JSON: %s", e)
-        raise ValueError("Invalid AI response format.")
+        raise ValueError("Invalid AI response format.") from e
 
     return validate_gemini_response(parsed_data)
 
@@ -157,7 +156,7 @@ def _is_retryable_gemini_error(exc: Exception) -> bool:
         return getattr(exc, 'code', 0) == 429  # Rate limit only
     return False
 
-def _call_gemini_with_retry(client: Client, complex_text: str, scheme_name: str) -> Dict[str, Any]:
+def _call_gemini_with_retry(client: Client, complex_text: str, scheme_name: str) -> dict[str, Any]:
     """Call Gemini with bounded exponential backoff retry for transient errors."""
     last_exc = None
     for attempt in range(1, GEMINI_MAX_RETRIES + 1):
@@ -189,7 +188,7 @@ def _call_gemini_with_retry(client: Client, complex_text: str, scheme_name: str)
 
 
 
-def simplify_document(complex_text: str, scheme_name: str) -> Dict[str, Any]:
+def simplify_document(complex_text: str, scheme_name: str) -> dict[str, Any]:
     """Call Gemini API to simplify a scheme document."""
     client = get_client()
     if client is None:

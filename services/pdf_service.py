@@ -12,7 +12,7 @@ MAX_OCR_PAGES = 5
 
 @lru_cache(maxsize=32)
 def cached_pdf_text(file_path: str) -> str:
-    '''Extract text from a PDF file, caching the result for performance.'''
+    """Extract text from a PDF file, caching the result for performance."""
     return extract_text_from_pdf(file_path)
 
 
@@ -40,9 +40,29 @@ def extract_text_with_ocr_fallback(file_path: str) -> str:
     except ImportError:
         return text
 
+    ocr_errors: list[type[BaseException]] = [RuntimeError, OSError, ValueError]
+    tesseract_err = getattr(pytesseract, "TesseractError", None)
+    if isinstance(tesseract_err, type) and issubclass(tesseract_err, BaseException):
+        ocr_errors.append(tesseract_err)
+    try:
+        from pdf2image.exceptions import (
+            PDFInfoNotInstalledError,
+            PDFPageCountError,
+            PDFSyntaxError,
+        )
+
+        ocr_errors.extend([PDFInfoNotInstalledError, PDFPageCountError, PDFSyntaxError])
+    except ImportError:
+        pass
+
     try:
         # Prevent memory exhaustion by capping the number of pages converted
-        images = convert_from_path(file_path, dpi=200, first_page=1, last_page=MAX_OCR_PAGES)
+        images = convert_from_path(
+            file_path,
+            dpi=200,
+            first_page=1,
+            last_page=MAX_OCR_PAGES,
+        )
         ocr_parts = []
 
         for img in images:
@@ -53,8 +73,7 @@ def extract_text_with_ocr_fallback(file_path: str) -> str:
         ocr_text = "\n".join(ocr_parts).strip() or text
         logger.info("OCR fallback used for file='%s' extracted=%s chars", file_path, len(ocr_text))
         return ocr_text
-
-    except Exception:
+    except tuple(ocr_errors):
         logger.exception("OCR processing failed.")
         return text
 
@@ -62,8 +81,9 @@ def extract_text_with_ocr_fallback(file_path: str) -> str:
 def is_ocr_available() -> bool:
     """Check if OCR dependencies are available (pytesseract and pdf2image)."""
     try:
-        import pytesseract
-        import pdf2image
+        import pdf2image  # noqa: F401
+        import pytesseract  # noqa: F401
+
         return True
     except ImportError:
         return False

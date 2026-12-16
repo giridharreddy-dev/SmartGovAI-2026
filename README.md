@@ -58,7 +58,7 @@ The project combines several approaches to improve accessibility:
 
 SmartGovAI uses a decoupled client-server architecture:
 - **Client-Side:** HTML5, Vanilla CSS3, ES6+ JavaScript (`enhanced-features.js`), Service Worker, `localStorage`.
-- **Server-Side:** Python 3.10+ with Flask, SQLite (`feedback.db`), `pdfplumber`/Tesseract for parsing, Google Gemini API for AI features.
+- **Server-Side:** Python 3.10+ with Flask (`create_app()` factory + modular Blueprints under `routes/`), SQLite (`feedback.db`), `pdfplumber`/Tesseract for parsing, optional `chromadb` vector search (Python < 3.14), and Google Gemini API for AI features.
 
 ## AI Safety / Responsible AI
 
@@ -97,18 +97,21 @@ SmartGovAI uses a decoupled client-server architecture:
 - **AI Accuracy Evaluation:** The accuracy of the Telugu simplification and RAG responses requires formal evaluation.
 - **Data Freshness:** Establishing a pipeline to automatically update schemes when government policy changes.
 
-## Testing
+## Testing & Code Quality
 
-The project is thoroughly tested using `pytest`.
-- **Current Result:** 78/78 tests pass.
-- **Coverage:** ~78% test coverage across the configured services and utils coverage scope.
+The project is tested with `pytest` and linted with `ruff` (configured in `pyproject.toml`).
+- Run tests with coverage: `pytest` (or `.venv\Scripts\python.exe -m pytest` on Windows)
+- Run linter: `ruff check .` (or `.venv\Scripts\ruff.exe check .`)
+- Syntax check: `python -m compileall -q app.py auth.py api_helpers.py config.py database.py extensions.py logger_config.py utils.py routes services`
 
 ## Installation / Running
 
 1. Clone the repository: `git clone https://github.com/giridharreddy-dev/SmartGovAI-2026.git`
-2. Run setup: `setup.bat` (Windows) or `./setup.sh` (macOS/Linux).
-3. Configure `.env` (copy from `.env.example`, set `SECRET_KEY`).
-4. Activate virtual environment and run: `python app.py`
+2. Run setup: `setup.bat` (Windows) or `./setup.sh` (macOS/Linux), or create `.venv` manually and run `pip install -r requirements.txt`.
+3. Configure `.env` (copy from `.env.example`, set `SECRET_KEY` and `ADMIN_TOKEN`; optionally set `GEMINI_API_KEY`, `REDIS_URL`, `SESSION_COOKIE_SECURE`).
+4. Activate virtual environment and run: `python app.py` (or in Docker via `docker compose up --build`, which runs Gunicorn as non-root `appuser` with a `/healthz` `HEALTHCHECK`).
+
+> **Note on Python 3.14+/3.15+:** `chromadb` is marked optional in `requirements.txt` (`python_version < "3.14"`) because older `chromadb` releases pin `numpy<2.0.0` without Python 3.15 wheels. Core app features, catalog search, Gemini chat/PDF simplification, TTS, and all unit tests run cleanly without `chromadb`.
 
 ## Contributing
 

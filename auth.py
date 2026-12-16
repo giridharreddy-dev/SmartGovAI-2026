@@ -5,20 +5,15 @@ import secrets
 from functools import wraps
 from typing import Any
 
-from flask import jsonify, request, session, redirect, url_for
+from flask import jsonify, redirect, request, session, url_for
 
 from logger_config import logger
 
 
-def require_admin_token(f):
-    """Decorator that gates an endpoint behind a Bearer token check.
+def require_admin_token(func):
+    """Gate an endpoint behind a valid admin session or Bearer token."""
 
-    Compares the ``Authorization: Bearer <token>`` header value against
-    the ``ADMIN_TOKEN`` environment variable.  Returns 401 if the token
-    is missing, empty, or does not match.
-    """
-
-    @wraps(f)
+    @wraps(func)
     def decorated(*args: Any, **kwargs: Any) -> Any:
         admin_token = os.environ.get("ADMIN_TOKEN", "").strip()
         if not admin_token:
@@ -37,40 +32,35 @@ def require_admin_token(f):
                 401,
             )
 
-        # 1. Check if token is in session (browser user)
         if session.get("admin_authenticated"):
-            return f(*args, **kwargs)
+            return func(*args, **kwargs)
 
-        # 2. Check for Authorization header (API users)
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            token = auth_header[len("Bearer "):]
+            token = auth_header[len("Bearer ") :]
             if secrets.compare_digest(token, admin_token):
-                return f(*args, **kwargs)
-            else:
-                logger.warning(
-                    "Unauthorized access attempt on '%s' — invalid token.",
-                    request.path,
-                )
-                return (
-                    jsonify(
-                        {
-                            "status": "error",
-                            "error": "Invalid authentication token.",
-                            "error_code": "INVALID_TOKEN",
-                        }
-                    ),
-                    401,
-                )
+                return func(*args, **kwargs)
+            logger.warning(
+                "Unauthorized access attempt on '%s' — invalid token.",
+                request.path,
+            )
+            return (
+                jsonify(
+                    {
+                        "status": "error",
+                        "error": "Invalid authentication token.",
+                        "error_code": "INVALID_TOKEN",
+                    }
+                ),
+                401,
+            )
 
-        # 3. If neither session nor valid Bearer token, fallback to redirect or 401
         logger.warning(
             "Unauthorized access attempt on '%s' — missing session or Authorization header.",
             request.path,
         )
-        
-        # If the client prefers HTML, redirect to login page
-        if request.accept_mimetypes.best_match(['text/html', 'application/json']) == 'text/html':
+
+        if request.accept_mimetypes.best_match(["text/html", "application/json"]) == "text/html":
             return redirect(url_for("admin_login", next=request.path))
 
         return (

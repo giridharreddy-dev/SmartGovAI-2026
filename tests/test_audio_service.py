@@ -1,6 +1,6 @@
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
-from services.audio_service import voice_text, cleanup_old_audio, get_relative_audio_path
+from services.audio_service import cleanup_old_audio, get_relative_audio_path, voice_text
 
 
 def test_voice_text(sample_telugu_data):
@@ -57,8 +57,9 @@ def test_audio_generation_failure(
 
 @patch("services.audio_service.subprocess.run")
 def test_generate_audio_timeout(mock_run, sample_telugu_data):
-    from services.audio_service import generate_telugu_audio
     import time
+
+    from services.audio_service import generate_telugu_audio
 
     def slow_save(*args, **kwargs):
         time.sleep(16.0) # sleep longer than the 15.0 timeout

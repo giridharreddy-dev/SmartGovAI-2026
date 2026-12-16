@@ -1,0 +1,32 @@
+[project]
+name = "smartgovai-2026"
+version = "1.0.0"
+description = "Offline-first PWA and Flask backend for government health schemes in Andhra Pradesh."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv", ".chroma_db", "data", "static", "templates", "uploads"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "api_helpers",
+    "app",
+    "auth",
+    "config",
+    "database",
+    "extensions",
+    "logger_config",
+    "routes",
+    "services",
+    "utils",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402", "BLE001"]

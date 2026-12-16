@@ -1,14 +1,15 @@
 import json
-import urllib.request
-import urllib.parse
 import os
+import urllib.parse
+import urllib.request
 import uuid
+
 
 def fetch_layer_features(layer_url):
     features = []
     offset = 0
     batch_size = 1000
-    
+
     while True:
         # Use f=geojson because ArcGIS JSON without returnGeometry=true sometimes omits it
         query_url = f"{layer_url}/query?where=1%3D1&outFields=*&outSR=4326&f=geojson&resultOffset={offset}&resultRecordCount={batch_size}"
@@ -17,47 +18,47 @@ def fetch_layer_features(layer_url):
         try:
             with urllib.request.urlopen(req, timeout=30) as response:
                 data = json.loads(response.read().decode('utf-8'))
-                
+
                 if 'features' not in data:
                     print("No features found in response, breaking.")
                     break
-                    
+
                 batch_features = data['features']
                 features.extend(batch_features)
                 print(f"Fetched {len(batch_features)} features. Total so far: {len(features)}")
-                
+
                 if len(batch_features) < batch_size:
                     break
-                    
+
                 offset += batch_size
         except Exception as e:
             print(f"Error fetching data: {e}")
             break
-            
+
     return features
 
 def normalize_ap_data():
     phc_url = "https://apsdmagis.ap.gov.in/gisserver/rest/services/Hosted/NP_Health/FeatureServer/4"
     hosp_url = "https://apsdmagis.ap.gov.in/gisserver/rest/services/Hosted/NP_Health/FeatureServer/2"
-    
+
     print("--- Fetching PHCs ---")
     phc_features = fetch_layer_features(phc_url)
-    
+
     print("\n--- Fetching Hospitals ---")
     hosp_features = fetch_layer_features(hosp_url)
-    
+
     facilities = []
     seen_coords = set()
-    
+
     def add_facility(name, fac_type, lat, lng, district, mandal, village, contact=""):
         if not (-90 <= lat <= 90) or not (-180 <= lng <= 180) or (lat == 0 and lng == 0):
             return
-            
+
         coord_key = (round(lat, 5), round(lng, 5))
         if coord_key in seen_coords:
             return
         seen_coords.add(coord_key)
-        
+
         facilities.append({
             "id": str(uuid.uuid4()),
             "name": name.title() if name else "Unknown Facility",
@@ -84,7 +85,7 @@ def normalize_ap_data():
     for f in hosp_features:
         props = f.get('properties', {}) or f.get('attributes', {})
         geom = f.get('geometry')
-        
+
         # Try both GeoJSON and Esri JSON geometry formats
         if geom:
             if 'coordinates' in geom:
@@ -94,11 +95,11 @@ def normalize_ap_data():
                 lat = geom.get('y', 0)
         else:
             continue
-            
+
         name = props.get('hospital_n') or props.get('HOSPITAL_N') or "Hospital"
         fac_type = props.get('hospital_t') or props.get('HOSPITAL_T') or "Hospital"
         district = props.get('district_name') or props.get('DISTRICT_NAME') or props.get('district') or ""
-        
+
         # Normalize types
         if "Primary Health" in fac_type:
             fac_type = "PHC"
@@ -108,7 +109,7 @@ def normalize_ap_data():
             fac_type = "District Hospital"
         elif "Area" in fac_type:
             fac_type = "Area Hospital"
-            
+
         # Cross-reference to find mandal and village
         mandal = ""
         village = ""
@@ -117,23 +118,23 @@ def normalize_ap_data():
             meta = phc_metadata.get(key)
             if not meta:
                 # Try just name match
-                for (k_name, k_dist), m in phc_metadata.items():
+                for (k_name, _k_dist), m in phc_metadata.items():
                     if k_name == key[0]:
                         meta = m
                         break
             if meta:
                 mandal = meta["mandal"]
                 village = meta["village"]
-            
+
         add_facility(name, fac_type, lat, lng, district, mandal, village)
-        
+
     print(f"\nTotal valid facilities extracted: {len(facilities)}")
-    
+
     with open("data/facilities.json", "w", encoding="utf-8") as f:
         json.dump(facilities, f, indent=2, ensure_ascii=False)
-        
+
     print("Saved to data/facilities.json")
-    
+
     # Validation summary
     print("\n--- Validation Summary ---")
     print(f"Total records: {len(facilities)}")

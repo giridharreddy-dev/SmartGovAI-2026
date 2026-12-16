@@ -1,7 +1,9 @@
 import io
 import os
+
 import pytest
 from flask import Flask
+from werkzeug.datastructures import FileStorage
 
 # Pre-populate environment variables for tests before app is imported
 os.environ["SECRET_KEY"] = "dummy-testing-key"
@@ -45,4 +47,3 @@ def txt_file():
     )
 
 
-from werkzeug.datastructures import FileStorage

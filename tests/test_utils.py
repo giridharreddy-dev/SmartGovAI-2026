@@ -1,4 +1,8 @@
 
+import io
+
+from werkzeug.datastructures import FileStorage
+
 from utils import allowed_file, safe_url
 
 
@@ -23,13 +27,6 @@ def test_none_file():
     assert msg == "No file uploaded."
 
 #No filename
-
-import io
-from werkzeug.datastructures import FileStorage
-
-from utils import allowed_file
-
-
 def test_empty_filename():
     file = FileStorage(
         stream=io.BytesIO(b""),

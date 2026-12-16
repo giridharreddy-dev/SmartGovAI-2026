@@ -57,7 +57,7 @@ def init_db() -> None:
                              comment TEXT,
                              timestamp TEXT,
                              FOREIGN KEY (request_id) REFERENCES requests(id))''')
-            
+
             # DEPRECATED: These tables are no longer actively used.
             # They are retained to avoid destructive schema migration on existing databases.
             # Do not add new code that writes to these tables.
@@ -73,7 +73,7 @@ def init_db() -> None:
                              scheme_name TEXT,
                              documents_checked TEXT,
                              timestamp TEXT)''')
-            
+
             conn.execute('''CREATE TABLE IF NOT EXISTS whatsapp_shares
                             (id INTEGER PRIMARY KEY AUTOINCREMENT,
                              scheme_name TEXT,
@@ -183,7 +183,7 @@ def get_dashboard_metrics() -> dict:
 
             cur.execute("SELECT COUNT(id) FROM feedback")
             total_feedback = cur.fetchone()[0] or 0
-            
+
             cur.execute("SELECT ROUND(AVG(rating), 2) FROM feedback")
             avg_rating = cur.fetchone()[0] or 0.0
 

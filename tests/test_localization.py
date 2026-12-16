@@ -1,10 +1,11 @@
 """Automated regression tests for global Telugu ↔ English localization system."""
 
-import json
 from pathlib import Path
+
 import pytest
-from app import app, load_schemes, catalog_chat_fallback
-from services.chat_service import retrieve_relevant_schemes, _build_scheme_context
+
+from app import app, catalog_chat_fallback, load_schemes
+from services.chat_service import _build_scheme_context, retrieve_relevant_schemes
 
 
 @pytest.fixture

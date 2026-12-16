@@ -18,12 +18,12 @@ def load_schemes():
     if not os.path.exists(SCHEMES_DIR):
         print(f"Schemes directory '{SCHEMES_DIR}' does not exist.")
         return merged_schemes
-        
+
     for filename in sorted(os.listdir(SCHEMES_DIR)):
         if filename.endswith(".json") and filename not in {"scheme_schema.json", "facilities.json"}:
             filepath = os.path.join(SCHEMES_DIR, filename)
             try:
-                with open(filepath, "r", encoding="utf-8") as f:
+                with open(filepath, encoding="utf-8") as f:
                     data = json.load(f)
                     if not isinstance(data, dict):
                         print(f"Skipping '{filename}': Expected a JSON dictionary.")

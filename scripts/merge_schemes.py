@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 
+
 def convert_scraped_to_valid_schema(item):
     """Converts a scraper dict to the SmartGov valid schema."""
     desc = item.get("description", "No description provided.")
@@ -31,23 +32,23 @@ def merge_all_schemes():
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     data_dir = os.path.join(base_dir, 'data')
     backup_dir = os.path.join(data_dir, 'backups')
-    
+
     os.makedirs(backup_dir, exist_ok=True)
-    
+
     merged_schemes = {}
     files_to_remove = []
-    
+
     for filename in os.listdir(data_dir):
         if filename.endswith(".json") and filename not in {"scheme_schema.json", "facilities.json", "merged_schemes.json"}:
             filepath = os.path.join(data_dir, filename)
-            
-            with open(filepath, 'r', encoding='utf-8') as f:
+
+            with open(filepath, encoding='utf-8') as f:
                 try:
                     data = json.load(f)
                 except Exception as e:
                     print(f"Failed to load {filename}: {e}")
                     continue
-                    
+
             if isinstance(data, dict):
                 print(f"Loaded {len(data)} schemes from dict file: {filename}")
                 merged_schemes.update(data)
@@ -59,14 +60,14 @@ def merge_all_schemes():
                     if title:
                         merged_schemes[title] = convert_scraped_to_valid_schema(item)
                 files_to_remove.append(filepath)
-                
+
     # Save the merged catalog
     merged_path = os.path.join(data_dir, 'merged_schemes.json')
     with open(merged_path, 'w', encoding='utf-8') as f:
         json.dump(merged_schemes, f, ensure_ascii=False, indent=2)
-        
+
     print(f"\nSuccessfully merged into 'merged_schemes.json' with {len(merged_schemes)} total schemes.")
-    
+
     # Backup and remove old files
     for filepath in files_to_remove:
         filename = os.path.basename(filepath)

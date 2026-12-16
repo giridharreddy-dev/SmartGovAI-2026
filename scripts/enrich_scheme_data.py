@@ -162,31 +162,31 @@ DESCRIPTIONS = {
 def enrich():
     files = ["data/health.json", "data/extra_schemes.json", "data/national_and_ap_schemes.json"]
     total_updated = 0
-    
+
     for fpath in files:
         if not os.path.exists(fpath):
             continue
-        with open(fpath, "r", encoding="utf-8") as fp:
+        with open(fpath, encoding="utf-8") as fp:
             data = json.load(fp)
-            
+
         for name, scheme in data.items():
             if name in DESCRIPTIONS:
                 scheme["telugu_description"] = DESCRIPTIONS[name]["telugu_description"]
                 scheme["english_description"] = DESCRIPTIONS[name]["english_description"]
-                
+
                 # Also ensure telugu.description and simplified.description are populated
                 if "telugu" in scheme and isinstance(scheme["telugu"], dict):
                     scheme["telugu"]["description"] = DESCRIPTIONS[name]["telugu_description"]
                 if "simplified" in scheme and isinstance(scheme["simplified"], dict):
                     scheme["simplified"]["description"] = DESCRIPTIONS[name]["english_description"]
-                    
+
                 total_updated += 1
-                
+
         with open(fpath, "w", encoding="utf-8") as fp:
             json.dump(data, fp, ensure_ascii=False, indent=2)
-            
+
         print(f"Updated {fpath} with enriched descriptions.")
-        
+
     print(f"\nSuccessfully enriched {total_updated} / 36 schemes.")
 
 if __name__ == "__main__":

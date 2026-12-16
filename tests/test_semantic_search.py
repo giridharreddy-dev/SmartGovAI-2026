@@ -1,7 +1,9 @@
+from unittest.mock import patch
+
 import pytest
-from unittest.mock import patch, MagicMock
+
 from app import app
-from services.semantic_search import semantic_search
+
 
 @pytest.fixture
 def client():
@@ -22,7 +24,7 @@ def test_semantic_search_endpoint_success(mock_perform, client):
             {"id": "Test_Scheme", "scheme_name": "Test Scheme", "category": "Health", "distance": 0.1}
         ]
     }
-    
+
     response = client.get("/api/semantic-search?q=hospital")
     assert response.status_code == 200
     assert "results" in response.json
@@ -35,7 +37,7 @@ def test_semantic_search_endpoint_error(mock_perform, client):
         "status": "error",
         "message": "DB not initialized"
     }
-    
+
     response = client.get("/api/semantic-search?q=hospital")
     assert response.status_code == 503
     assert "error" in response.json

@@ -2,7 +2,11 @@ import builtins
 import types
 from unittest.mock import MagicMock, patch
 
-from services.pdf_service import extract_text_from_pdf, extract_text_with_ocr_fallback, MAX_OCR_PAGES
+from services.pdf_service import (
+    MAX_OCR_PAGES,
+    extract_text_from_pdf,
+    extract_text_with_ocr_fallback,
+)
 
 
 @patch("services.pdf_service.pdfplumber.open")

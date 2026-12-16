@@ -3,7 +3,6 @@
 
 import json
 import os
-from datetime import datetime
 
 schemes_enhancements = {
     "Dr. NTR Vaidya Seva (AP Cashless Hospital Care)": {
@@ -257,9 +256,9 @@ schemes_enhancements = {
 
 def enhance_schemes():
     """Load schemes and add new fields."""
-    with open(os.path.join('data', 'health.json'), 'r', encoding='utf-8') as f:
+    with open(os.path.join('data', 'health.json'), encoding='utf-8') as f:
         schemes = json.load(f)
-    
+
     for scheme_name, scheme_data in schemes.items():
         if scheme_name in schemes_enhancements:
             enhancements = schemes_enhancements[scheme_name]
@@ -273,11 +272,11 @@ def enhance_schemes():
             scheme_data["eligibility_questions"] = []
             scheme_data["required_documents"] = []
             scheme_data["local_help_locations"] = {}
-    
+
     # Save enhanced schemes
     with open(os.path.join('data', 'health.json'), 'w', encoding='utf-8') as f:
         json.dump(schemes, f, indent=2, ensure_ascii=False)
-    
+
     print(f"✅ Enhanced {len(schemes)} schemes with new fields")
     print("   - last_updated: Timestamp for information freshness")
     print("   - eligibility_questions: Yes/No flow for users")

@@ -3,7 +3,7 @@
 Quick reference - all commands needed to run SmartGov Health
 """
 
-print("""
+print(r"""
 ╔═══════════════════════════════════════════════════════════════╗
 ║       SmartGov Health - Quick Reference Guide                ║
 ║   For Rural Andhra Pradesh Government Health Schemes         ║
