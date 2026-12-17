@@ -819,6 +819,122 @@
             showError(window.t ? window.t('networkError', { error: error.message }) : `PDF లోపం: ${error.message}`);
         }
     }
+
+    function bestVoiceMatch(spokenText) {
+        const spoken = String(spokenText || '').toLowerCase().trim();
+        if (!spoken) return null;
+
+        let bestName = null;
+        let bestScore = 0;
+        for (const name of schemeNames) {
+            const data = schemesCatalog[name] || {};
+            const words = [
+                name,
+                data.telugu_name,
+                data.category,
+                ...(data.keywords || [])
+            ].map(value => String(value || '').toLowerCase());
+
+            let score = 0;
+            for (const word of words) {
+                if (!word) continue;
+                if (spoken.includes(word) || word.includes(spoken)) score += 3;
+                const pieces = word.split(/\s+/).filter(Boolean);
+                for (const piece of pieces) {
+                    if (piece.length > 2 && spoken.includes(piece)) score += 1;
+                }
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestName = name;
+            }
+        }
+        return bestScore > 0 ? bestName : null;
+    }
+
+    let recognition = null;
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.webkitSpeechRecognition || window.SpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = window.getLang && window.getLang() === 'en' ? 'en-IN' : 'te-IN';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+    }
+
+    function setupVoice() {
+        const voiceBtn = document.getElementById('voiceBtn');
+        const status = document.getElementById('voiceStatus');
+        if (!voiceBtn || !status) return;
+
+        function updateVoiceTooltips() {
+            const titleText = window.t ? window.t('voiceBtnTitle') : 'వాయిస్ ద్వారా వెతకండి';
+            const ariaText = window.t ? window.t('voiceBtnAria') : 'వాయిస్ ద్వారా వెతకండి';
+            voiceBtn.setAttribute('title', titleText);
+            voiceBtn.setAttribute('aria-label', ariaText);
+        }
+        updateVoiceTooltips();
+        window.addEventListener('languagechange', updateVoiceTooltips);
+
+        if (!recognition) {
+            voiceBtn.addEventListener('click', () => {
+                status.textContent = window.t
+                    ? window.t('voiceNotSupported')
+                    : (window.getLang && window.getLang() === 'en'
+                        ? 'Voice search is not supported on this browser.'
+                        : 'ఈ బ్రౌజర్ వాయిస్ సెర్చ్‌కు మద్దతు ఇవ్వదు.');
+            });
+            return;
+        }
+
+        voiceBtn.addEventListener('click', async () => {
+            status.textContent = window.t ? window.t('voiceListening') : 'వింటున్నాం... మాట్లాడండి';
+            voiceBtn.disabled = true;
+            try {
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    await navigator.mediaDevices.getUserMedia({ audio: true });
+                }
+                recognition.lang = window.getLang && window.getLang() === 'en' ? 'en-IN' : 'te-IN';
+                recognition.start();
+            } catch (error) {
+                voiceBtn.disabled = false;
+                let errCode = 'unknown';
+                if (error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')) {
+                    errCode = 'not-allowed';
+                }
+                status.textContent = window.SmartGovI18n
+                    ? window.SmartGovI18n.getLocalizedMicError(errCode)
+                    : (window.getLang && window.getLang() === 'en'
+                        ? `Microphone error: ${errCode}`
+                        : `మైక్ లోపం: ${errCode}`);
+            }
+        });
+
+        recognition.onresult = event => {
+            const spoken = event.results[0][0].transcript;
+            const match = bestVoiceMatch(spoken);
+            if (match) {
+                status.textContent = `${spoken} -> ${match}`;
+                fetchScheme(match);
+            } else {
+                status.textContent = `${spoken}`;
+            }
+        };
+
+        recognition.onerror = event => {
+            const errCode = (event && event.error) || 'unknown';
+            status.textContent = window.SmartGovI18n
+                ? window.SmartGovI18n.getLocalizedMicError(errCode)
+                : (window.getLang && window.getLang() === 'en'
+                    ? `Microphone error: ${errCode}`
+                    : `మైక్ లోపం: ${errCode}`);
+        };
+
+        recognition.onend = () => {
+            voiceBtn.disabled = false;
+        };
+    }
+
     async function handleDropdown() {
         const schemeName = document.getElementById('schemeSelect').value;
         if (!schemeName) {

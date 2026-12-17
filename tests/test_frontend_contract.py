@@ -75,3 +75,11 @@ def test_speech_synthesis_language_selection():
     assert "const lang = isEn ? 'en' : 'te';" in script
     assert "fetch('/api/tts'" in script
 
+
+def test_voice_search_initializer_is_defined():
+    template = (ROOT / "templates" / "index.html").read_text(encoding="utf-8")
+    assert "setupVoice();" in template
+    assert "function setupVoice()" in template
+    assert "function bestVoiceMatch(spokenText)" in template
+
+
