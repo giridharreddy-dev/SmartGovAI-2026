@@ -1,24 +1,27 @@
 # SmartGovAI
 
+[![Live Demo](https://img.shields.io/badge/demo-smartgovai--2026.onrender.com-0f4a7c?style=flat-square&logo=render)](https://smartgovai-2026.onrender.com/)
 [![pytest](https://github.com/giridharreddy-dev/SmartGovAI-2026/actions/workflows/pytest.yml/badge.svg)](https://github.com/giridharreddy-dev/SmartGovAI-2026/actions/workflows/pytest.yml)
 [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/giridharreddy-dev/SmartGovAI-2026)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/giridharreddy-dev/SmartGovAI-2026)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![Coverage](https://img.shields.io/badge/coverage-78%25-green.svg)](https://github.com/giridharreddy-dev/SmartGovAI-2026)
+[![Coverage](https://img.shields.io/badge/coverage-79%25-green.svg)](https://github.com/giridharreddy-dev/SmartGovAI-2026)
+
+**Live Demo:** [https://smartgovai-2026.onrender.com/](https://smartgovai-2026.onrender.com/)
 
 ## Overview
 
-SmartGovAI is an offline-first Progressive Web Application (PWA) supported by a Python Flask backend. It is designed as an academic prototype to explore mitigating the digital divide by helping citizens discover, evaluate eligibility for, and comprehend government health and welfare schemes through an accessible, language-first interface.
+SmartGovAI is an offline-first Progressive Web Application (PWA) powered by a modular Python + Flask + SQLite backend. It helps citizens discover, compare, evaluate eligibility for, and understand **133** public health and welfare schemes and **1,485** healthcare facilities through an accessible trilingual interface (**English** default, **Telugu (`తెలుగు`)**, and **Hindi (`हिन्दी`)**).
 
 ## Why This Project Exists
 
-Rural citizens in India, particularly those with limited literacy and digital exposure, face significant barriers when attempting to access government welfare programs. Key issues include:
-- **Language Barriers:** Information is often available in complex language or English.
-- **Digital Literacy:** Many centralized portals require advanced digital navigation skills.
+Citizens, particularly elderly residents and families in rural areas, face barriers when navigating centralized healthcare portals. Key challenges include:
+- **Language Barriers:** Official notifications are often published only in dense administrative English.
+- **Digital Literacy & Accessibility:** Multi-step portals are hard to scan quickly; Light, Dark, and High-Contrast themes, font resizing, Guided Mode, and audio read-aloud (`en-IN` / `te-IN` / `hi-IN`) lower friction.
 - **Connectivity:** Low-bandwidth or intermittent internet access hinders web portal usage.
-- **Complexity:** Navigating eligibility requirements and required documents is difficult without assistance.
+- **Complexity:** Comparing benefits, checking eligibility criteria, and preparing required documents is difficult without plain-language guidance.
 
-This project investigates how a combination of a Telugu-first UI, offline caching, and optional AI simplification could address these barriers.
+This project combines a strict single-language trilingual UI (`en` default, `te`, `hi`), offline PWA caching, interactive Recharts scheme analytics, a Leaflet healthcare facility map, printable briefing summaries, and optional Gemini AI simplification/chat.
 
 ## Who It Is For
 
@@ -34,22 +37,22 @@ The application is built with the following target audiences in mind (note: real
 
 | Feature | Status | Evidence/Description |
 |---|---|---|
-| Telugu-first Interface | **IMPLEMENTED** | UI defaults to Telugu with English toggle. Tested via `test_localization.py`. |
-| Offline PWA Cache | **IMPLEMENTED** | Service Worker caches scheme data, audio files, and UI assets for offline use. |
-| Scheme Catalog | **IMPLEMENTED** | Centralized local JSON database (`data/`). |
-| RAG AI Chat | **IMPLEMENTED** | Gemini API answers questions grounded in scheme catalog (requires internet). |
-| PDF Simplification | **IMPLEMENTED** | Parses uploaded PDFs (with OCR fallback) and simplifies text via Gemini (requires internet). |
-| Healthcare Facility Locator | **IMPLEMENTED** | Local `facilities.json` with Leaflet.js map and Haversine distance logic. |
-| Deterministic Audio (TTS) | **IMPLEMENTED** | Cached Telugu TTS audio with deterministic filenames; existing assets are reused and missing assets can be generated on demand. |
-| Document Checklist | **IMPLEMENTED** | Local evaluation logic renders checklist based on user inputs. |
-| Analytics Dashboard | **PROTOTYPE** | `/analytics` route with SQLite backend, functional but requires scaling for production. |
-| Security Features | **IMPLEMENTED** | CSRF protection, CSP nonces, strict headers, and Flask-Limiter. |
-| Real-World Field Pilot | **PROPOSED** | Not yet deployed or validated with actual rural users. |
+| Trilingual Citizen Interface | **IMPLEMENTED** | Defaults to English with instant, strict single-language switching to Telugu (`తెలుగు`) and Hindi (`हिन्दी`) across UI, modals, sharing, and exports. Verified via `test_localization.py` & `test_v2_features.py`. |
+| Offline PWA Cache | **IMPLEMENTED** | Network-first Service Worker (`smartgov-health-v11`) caches `/offline-cache` scheme data and static assets for offline use. |
+| Scheme Catalog & Analytics | **IMPLEMENTED** | 133 trilingual schemes in `data/merged_schemes.json` with comparison modal, guided walkthrough, and interactive Recharts analytics dashboard. |
+| RAG AI Chat | **IMPLEMENTED** | Gemini API & trilingual local catalog search answer user queries (`POST /api/chat`). |
+| PDF Simplification | **IMPLEMENTED** | Parses uploaded PDFs/images (with OCR fallback) and simplifies text via Gemini (requires internet), plus printable A4 briefings (`/api/download-scheme-pdf`). |
+| Healthcare Facility Locator | **IMPLEMENTED** | 1,485 local facilities (`facilities.json`) with Leaflet.js map and Haversine distance logic. |
+| Deterministic Audio (TTS) | **IMPLEMENTED** | Cached pre-generated audio + dynamic TTS (`/api/tts`) with Web Speech fallback (`en-IN`, `te-IN`, `hi-IN`). |
+| Document Checklist | **IMPLEMENTED** | Interactive eligibility Q&A and trilingual document checklists computed locally in browser storage. |
+| Analytics Dashboard | **IMPLEMENTED** | `/analytics` SQLite telemetry portal protected by token auth (`ADMIN_TOKEN`). |
+| Security Features | **IMPLEMENTED** | CSRF protection, CSP nonces, SSRF-guarded portal proxy, strict headers, and Flask-Limiter. |
+| Real-World Field Pilot | **PROPOSED** | Live demo hosted at [smartgovai-2026.onrender.com](https://smartgovai-2026.onrender.com/); field adoption study pending. |
 
 ## Why It Is Different
 
 The project combines several approaches to improve accessibility:
-- **Telugu-first UX:** Prioritizes the regional language instead of treating it as an afterthought.
+- **Accessible Trilingual UX:** Defaults to English with seamless switching between English, Telugu (`తెలుగు`), and Hindi (`हिन्दी`), Light/Dark/High-Contrast themes, and adjustable font sizes.
 - **Offline-first Architecture:** Navigating the catalog, checking eligibility, and listening to pre-cached audio works without an internet connection.
 - **AI Assistance:** Optional Gemini integration helps simplify complex policy PDFs and answer questions, falling back to local search if offline.
 - **Privacy-Aware Design:** Core features (eligibility checking, checklists) process data entirely within the browser's `localStorage` without sending PII to the server.
@@ -57,7 +60,7 @@ The project combines several approaches to improve accessibility:
 ## Architecture
 
 SmartGovAI uses a decoupled client-server architecture:
-- **Client-Side:** HTML5, Vanilla CSS3, ES6+ JavaScript (`enhanced-features.js`), Service Worker, `localStorage`.
+- **Client-Side:** HTML5, Vanilla CSS3, ES6+ JavaScript (`enhanced-features.js`, `i18n.js`, `static/js/` including Recharts Analytics & Leaflet map), Service Worker, `localStorage`.
 - **Server-Side:** Python 3.10+ with Flask (`create_app()` factory + modular Blueprints under `routes/`), SQLite (`feedback.db`), `pdfplumber`/Tesseract for parsing, optional `chromadb` vector search (Python < 3.14), and Google Gemini API for AI features.
 
 ## AI Safety / Responsible AI
@@ -94,7 +97,7 @@ SmartGovAI uses a decoupled client-server architecture:
 ## What Still Needs Validation
 
 - **Real Rural User Testing:** The UI's effectiveness for citizens with low digital literacy has not been measured in the field.
-- **AI Accuracy Evaluation:** The accuracy of the Telugu simplification and RAG responses requires formal evaluation.
+- **AI Accuracy Evaluation:** The accuracy of multilingual AI simplification and RAG responses requires formal evaluation.
 - **Data Freshness:** Establishing a pipeline to automatically update schemes when government policy changes.
 
 ## Testing & Code Quality
