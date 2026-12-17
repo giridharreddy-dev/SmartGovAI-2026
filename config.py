@@ -12,7 +12,10 @@ AUDIO_DIR = os.path.join(BASE_DIR, "static", "audio", "dynamic")
 
 ALLOWED_EXTENSIONS = {"pdf"}
 ALLOWED_MIME_TYPES = {"application/pdf"}
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+ALLOWED_IMAGE_MIME_TYPES = {"image/png", "image/jpeg", "image/webp"}
 MAX_UPLOAD_SIZE = 5 * 1024 * 1024
+MAX_STREAM_UPLOAD_SIZE = 20 * 1024 * 1024
 MAX_PDF_PAGES = int(os.getenv("MAX_PDF_PAGES", "50"))
 
 MODEL_NAME = os.getenv("GEMINI_MODEL_NAME", "gemini-3.5-flash")

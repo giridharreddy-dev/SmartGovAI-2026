@@ -58,15 +58,16 @@ def test_index_page_has_global_language_toggle(client):
     html = response.get_data(as_text=True)
 
     # HTML lang attribute
-    assert '<html lang="te">' in html
-
-    # Header language toggle group and buttons
+    assert '<html lang="en">' in html
+    assert 'id="langEnBtn" class="lang-btn active"' in html
     assert 'id="langTeBtn"' in html
-    assert 'id="langEnBtn"' in html
-    assert 'class="lang-toggle-group"' in html
+    assert 'id="langHiBtn"' in html
 
-    # Telugu is active by default
-    assert 'id="langTeBtn" class="lang-btn active"' in html
+    # Header language toggle group and buttons (English is active by default, plus Telugu and Hindi)
+    assert 'class="lang-toggle-group"' in html
+    assert 'id="langEnBtn" class="lang-btn active"' in html
+    assert 'id="langTeBtn"' in html
+    assert 'id="langHiBtn"' in html
 
     # i18n script is loaded
     assert 'i18n.js' in html
@@ -205,12 +206,19 @@ def test_template_staff_tools_and_voice_elements(client):
 
 
 def test_scheme_cards_subtitle_has_no_telugu_leakage():
-    """Verify that in English mode, scheme cards use English category and not Telugu subtitles."""
-    js_content = (Path(__file__).resolve().parent.parent / "static" / "enhanced-features.js").read_text(encoding="utf-8")
+    """Verify strict single-language scheme cards across English, Telugu, and Hindi."""
+    base_dir = Path(__file__).resolve().parent.parent
+    features_js = (base_dir / "static" / "enhanced-features.js").read_text(encoding="utf-8")
+    i18n_js = (base_dir / "static" / "i18n.js").read_text(encoding="utf-8")
 
-    # The card rendering logic must set secondaryTitle to categoryLabel when isEn is true
-    assert "const secondaryTitle = isEn ? categoryLabel : name;" in js_content
-    assert "const primaryTitle = isEn ? name : (data.telugu_name || name);" in js_content
+    # Card renderer uses localized name + localized category without cross-language mixing
+    assert "window.renderSchemeCardHTML" in features_js or "renderSchemeCardHTML(" in features_js
+    assert "getLocalizedSchemeName" in features_js
+    assert "translateCategory" in features_js
+    assert "getLocalizedSchemeSubtitle" in i18n_js
+    assert "DEFAULT_LANG = 'en'" in i18n_js
+    assert "hindi_name" in features_js
+    assert "hindi_name" in i18n_js
 
 
 def test_microphone_not_allowed_error_mapping():

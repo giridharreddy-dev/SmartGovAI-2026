@@ -1,137 +1,127 @@
-const CACHE_NAME = 'smartgov-health-v5';
+const CACHE_NAME = 'smartgov-health-v11';
+const SCHEME_CACHE = 'smartgov-schemes-v4';
 const OFFLINE_URL = '/offline.html';
 
-// Files to cache on install — all app-shell assets
 const STATIC_CACHE_FILES = [
   '/',
   '/offline.html',
+  '/offline-cache',
   '/static/style.css',
   '/static/manifest.webmanifest',
   '/static/icon.svg',
+  '/static/logo.svg',
   '/static/i18n.js',
   '/static/enhanced-features.js',
-  '/static/leaflet/leaflet.js',
-  '/static/leaflet/leaflet.css',
+  '/static/js/audio-controller.js',
+  '/static/js/scheme-nlp-search.js',
+  '/static/js/scheme-chatbot.js',
+  '/static/js/portal-overlay.js',
+  '/static/js/offline-sync.js',
+  '/static/js/recharts-dashboard.bundle.js',
+  '/static/assets/leaflet/leaflet.js',
+  '/static/assets/leaflet/leaflet.css',
   '/api/facilities',
   '/healthz'
 ];
 
-self.addEventListener('install', event => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(STATIC_CACHE_FILES))
+      .then((cache) => cache.addAll(STATIC_CACHE_FILES))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', event => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-    )).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME && key !== SCHEME_CACHE)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', event => {
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'CACHE_ALL_AUDIO') {
+    event.waitUntil(
+      fetch('/offline-cache')
+        .then((res) => (res.ok ? res.json() : null))
+        .then(async (data) => {
+          if (!data || !data.schemes_list) return;
+          const urls = Object.values(data.schemes_list)
+            .map((s) => s && s.voice_url)
+            .filter(Boolean)
+            .slice(0, 60);
+          const cache = await caches.open(CACHE_NAME);
+          await Promise.allSettled(urls.map((u) => cache.add(u)));
+        })
+        .catch(() => {})
+    );
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+
+  if (event.request.method === 'POST' && url.pathname === '/simplify') {
+    event.respondWith(
+      fetch(event.request.clone())
+        .then(async (response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            const data = await clone.json();
+            if (data && data.scheme_name) {
+              const cache = await caches.open(SCHEME_CACHE);
+              const cacheKey = new Request(`/scheme-summary/${encodeURIComponent(data.scheme_name)}`);
+              await cache.put(cacheKey, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } }));
+            }
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match('/offline-cache');
+          return cached || new Response(JSON.stringify({ status: 'error', error: 'Offline' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        })
+    );
+    return;
+  }
+
   if (event.request.method !== 'GET') return;
 
-  const url = new URL(event.request.url);
-  
-  // Handle HTML pages, JSON APIs, and static assets
-  if (event.request.destination === 'document' || 
-      event.request.destination === 'script' ||
-      event.request.destination === 'style' ||
-      event.request.destination === 'audio' ||
-      url.pathname.endsWith('.json')) {
-    
-    // Stale-While-Revalidate strategy: serve from cache, update in background
-    event.respondWith(
-      caches.match(event.request).then(cached => {
-        const fetchPromise = fetch(event.request).then(response => {
-          // Only cache successful responses
-          if (response && response.status === 200) {
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then(cache => {
-              cache.put(event.request, responseClone);
-            });
-          }
-          return response;
-        });
+  if (url.origin !== self.location.origin) return;
 
-        // Return cached immediately, or fetch if not cached
-        return cached || fetchPromise;
-      })
-      .catch(() => {
-        // Offline fallback
-        if (event.request.destination === 'document') {
-          return caches.match(OFFLINE_URL);
-        }
-        // Return a default response for other asset types
-        return new Response('Offline - Resource not available', {
-          status: 503,
-          statusText: 'Service Unavailable'
-        });
-      })
-    );
-  } else {
-    // For API and other requests: Network First, then exact cache, then fallback to base cache (for /api/)
+  if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
-        .then(response => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then(cache => {
-              cache.put(event.request, responseClone);
-            });
+        .then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return response;
         })
-        .catch(() => {
-            return caches.match(event.request).then(cached => {
-                if (cached) return cached;
-                // Fallback to base API URL if offline and exact query isn't cached
-                if (url.pathname.startsWith('/api/')) {
-                    return caches.match(url.pathname);
-                }
-                return null;
-            });
-        })
+        .catch(async () => (await caches.match(event.request)) || (await caches.match(OFFLINE_URL)))
     );
+    return;
   }
-});
 
-// Handle messages from clients
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'CACHE_ALL_AUDIO') {
-    cacheAllAudio();
-  }
-});
-
-async function cacheAllAudio() {
-  try {
-    const response = await fetch('/offline-cache');
-    const data = await response.json();
-    const cache = await caches.open(CACHE_NAME);
-    
-    // Cache the schemes data JSON payload
-    cache.put('/offline-cache', new Response(JSON.stringify(data), {
-      headers: { 'Content-Type': 'application/json' }
-    }));
-    
-    // Cache individual scheme voice/audio URLs if available
-    const schemes = data.schemes_list || {};
-    for (const [name, scheme] of Object.entries(schemes)) {
-      if (scheme.voice_url) {
-        try {
-          await cache.add(scheme.voice_url);
-        } catch (e) {
-          // Skip audio files that fail to cache (not yet generated, etc.)
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok && (url.pathname.startsWith('/static/') || url.pathname === '/offline-cache')) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
-      }
-    }
-
-    console.log('✅ Offline cache updated with scheme data and audio');
-  } catch (error) {
-    console.warn('Failed to update offline cache:', error);
-  }
-}
+        return response;
+      })
+      .catch(async () => (await caches.match(event.request)) || (await caches.match(OFFLINE_URL)))
+  );
+});

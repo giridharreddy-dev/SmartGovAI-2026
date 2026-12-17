@@ -2,204 +2,417 @@
 <html lang="te">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>Admin Dashboard - SmartGovAI</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <style>
-        .admin-header {
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Impact Dashboard &amp; Analytics | SmartGovAI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style nonce="{{ csp_nonce }}">
+        .analytics-shell {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 20px 18px 48px;
+        }
+        .analytics-topbar {
             display: flex;
+            flex-wrap: wrap;
+            align-items: center;
             justify-content: space-between;
-            align-items: center;
-            padding: 16px 20px;
-            background: var(--surface);
-            box-shadow: var(--shadow);
-            border-radius: 12px;
-            margin-bottom: 30px;
+            gap: 14px;
+            background: linear-gradient(135deg, #093254 0%, #0f4a7c 60%, #1e6091 100%);
+            color: #ffffff;
+            padding: 20px 24px;
+            border-radius: 16px;
+            box-shadow: 0 14px 30px rgba(15, 74, 124, 0.2);
+            margin-bottom: 22px;
         }
-        .admin-header h1 {
-            margin: 0;
-            font-size: 1.5rem;
-            color: var(--green);
-        }
-        .admin-header-actions {
+        .analytics-brand {
             display: flex;
-            gap: 12px;
-        }
-        .admin-header-actions a {
-            min-height: 44px;
-            display: inline-flex;
             align-items: center;
-            padding: 0 16px;
-            font-weight: bold;
+            gap: 14px;
+        }
+        .analytics-brand img {
+            width: 52px;
+            height: 52px;
+        }
+        .analytics-brand h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            color: #ffffff;
+        }
+        .analytics-brand p {
+            margin: 3px 0 0;
+            font-size: 0.88rem;
+            color: rgba(255, 255, 255, 0.88);
+        }
+        .analytics-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .analytics-actions .btn-light {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 9px 16px;
+            border-radius: 10px;
             text-decoration: none;
-            border-radius: 8px;
-        }
-        
-        .dashboard-section {
-            background: var(--surface);
-            border-radius: 12px;
-            padding: 24px;
-            margin-bottom: 30px;
-            box-shadow: var(--shadow);
-        }
-        .dashboard-section h2 {
-            margin-top: 0;
-            color: var(--blue);
-            font-size: 1.3rem;
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 12px;
-            margin-bottom: 20px;
-        }
-
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-        }
-        .metric-card {
-            background: var(--surface-soft);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 20px;
-            text-align: center;
-        }
-        .metric-value {
-            font-size: 2.5rem;
-            font-weight: 900;
-            color: var(--green);
-            margin: 10px 0;
-        }
-        .metric-title {
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: var(--ink);
-            margin-bottom: 4px;
-        }
-        .metric-subtitle {
+            font-weight: 700;
             font-size: 0.9rem;
-            color: var(--muted);
+            cursor: pointer;
         }
-
-        .scheme-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
+        .analytics-actions .btn-light:hover {
+            background: rgba(255, 255, 255, 0.26);
         }
-        .scheme-item {
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .kpi-box {
+            background: var(--surface, #ffffff);
+            border: 1px solid var(--border, #cbd5e1);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+        .kpi-label {
+            font-size: 0.85rem;
+            color: var(--muted, #475569);
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--primary, #0f4a7c);
+            line-height: 1.1;
+        }
+        .panel-card {
+            background: var(--surface, #ffffff);
+            border: 1px solid var(--border, #cbd5e1);
+            border-radius: 16px;
+            padding: 20px 22px;
+            margin-bottom: 22px;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+        }
+        .panel-head {
             display: flex;
+            flex-wrap: wrap;
+            align-items: center;
             justify-content: space-between;
-            align-items: center;
-            padding: 16px;
-            border-bottom: 1px solid var(--border);
+            gap: 12px;
+            margin-bottom: 14px;
         }
-        .scheme-item:last-child {
-            border-bottom: none;
+        .panel-head h2 {
+            margin: 0;
+            font-size: 1.15rem;
+            color: var(--primary, #0f4a7c);
         }
-        .scheme-item-name {
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: var(--ink);
-        }
-        .scheme-item-stats {
+        .tab-bar {
             display: flex;
-            gap: 16px;
-            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
         }
-        .stat-pill {
-            background: var(--bg);
-            border: 1px solid var(--border);
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-weight: 600;
-            font-size: 1rem;
-            color: var(--ink);
+        .db-tab-btn {
+            background: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
         }
-        .stat-pill.rating {
-            background: #fff8e1;
-            color: #f57f17;
-            border-color: #ffe082;
+        .db-tab-btn.active {
+            background: #0f4a7c;
+            color: #ffffff;
+            border-color: #0f4a7c;
         }
-        
-        body.dark-mode .stat-pill.rating {
-            background: #422a00;
-            color: #ffca28;
-            border-color: #ffca28;
+        .table-wrap {
+            overflow-x: auto;
         }
-        body.high-contrast .stat-pill.rating {
-            background: #000;
-            color: #ff0;
-            border-color: #ff0;
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
         }
-
-        @media (max-width: 600px) {
-            .scheme-item {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 12px;
-            }
-            .admin-header {
-                flex-direction: column;
-                gap: 16px;
-                text-align: center;
-            }
+        table.data-table th,
+        table.data-table td {
+            text-align: left;
+            padding: 11px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+        table.data-table th {
+            background: #f8fafc;
+            color: #0f4a7c;
+            font-weight: 800;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+        .delete-row-btn {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .search-filter-input {
+            padding: 8px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            min-width: 220px;
+        }
+        .status-note {
+            font-size: 0.88rem;
+            color: var(--muted, #475569);
+            margin-bottom: 10px;
         }
     </style>
 </head>
-<body class="dashboard-body">
-    <div class="app-shell">
-        <header class="admin-header">
-            <h1>ADMIN DASHBOARD</h1>
-            <div class="admin-header-actions">
-                <a href="/" class="btn secondary">← Back</a>
-                <a href="/admin/logout" class="btn primary-btn">లాగ్అవుట్ (Logout)</a>
+<body>
+    <main class="analytics-shell">
+        <header class="analytics-topbar">
+            <div class="analytics-brand">
+                <img src="{{ url_for('static', filename='logo.svg') }}" alt="SmartGovAI Emblem">
+                <div>
+                    <h1>SmartGovAI Impact &amp; SQLite Dashboard</h1>
+                    <p>Python Flask + SQLite Real-Time Telemetry &amp; Scheme Analytics</p>
+                </div>
+            </div>
+            <div class="analytics-actions">
+                <button type="button" id="refreshSummaryBtn" class="btn-light">🔄 Refresh SQLite</button>
+                <a href="{{ url_for('index') }}" class="btn-light">🏠 Citizen Portal</a>
+                <a href="{{ url_for('admin_logout') }}" class="btn-light">🚪 Sign Out</a>
             </div>
         </header>
 
-        <main>
-            <section class="dashboard-section">
-                <h2>Impact & Community Usage</h2>
-                <div class="metrics-grid">
-                    <div class="metric-card">
-                        <div class="metric-title">📊 మొత్తం సందర్శనలు</div>
-                        <div class="metric-value">{{ metrics.total_requests }}</div>
-                        <div class="metric-subtitle">Total Views</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-title">💬 మొత్తం అభిప్రాయాలు</div>
-                        <div class="metric-value">{{ metrics.total_feedback }}</div>
-                        <div class="metric-subtitle">Total Feedback</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-title">⭐ సగటు రేటింగ్</div>
-                        <div class="metric-value">{{ "%.1f"|format(metrics.avg_rating) }} <span style="font-size:1.2rem; color:var(--muted)">/ 5</span></div>
-                        <div class="metric-subtitle">Avg Rating</div>
-                    </div>
-                </div>
-            </section>
+        <section class="kpi-row" aria-label="Impact Metrics">
+            <div class="kpi-box">
+                <div class="kpi-label">Active Schemes in Catalog</div>
+                <div class="kpi-value">{{ schemes | length }}</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-label">Total Scheme Lookups</div>
+                <div class="kpi-value" id="kpiRequests">{{ metrics.total_requests }}</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-label">Citizen Feedback Entries</div>
+                <div class="kpi-value" id="kpiFeedback">{{ metrics.total_feedback }}</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-label">Average Citizen Rating</div>
+                <div class="kpi-value" id="kpiRating">{{ metrics.avg_rating }}/5</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-label">WhatsApp Shares</div>
+                <div class="kpi-value" id="kpiShares">{{ metrics.total_shares }}</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-label">Staff / Issue Reports</div>
+                <div class="kpi-value" id="kpiStaff">{{ summary.counts.get('staff_feedback', 0) }}</div>
+            </div>
+        </section>
 
-            <section class="dashboard-section">
-                <h2>అత్యధికంగా చూసిన పథకాలు (Popular Schemes)</h2>
-                <ul class="scheme-list">
-                    {% if stats %}
-                        {% for name, count, rating in stats %}
-                        <li class="scheme-item">
-                            <div class="scheme-item-name">{{ name }}</div>
-                            <div class="scheme-item-stats">
-                                <span class="stat-pill">👁️ {{ count }} సందర్శనలు</span>
-                                {% if rating %}
-                                <span class="stat-pill rating">⭐ {{ rating }}</span>
-                                {% endif %}
-                            </div>
-                        </li>
-                        {% endfor %}
-                    {% else %}
-                        <li class="scheme-item">
-                            <div class="scheme-item-name" style="color:var(--muted)">ఇప్పటివరకు డేటా లేదు (No data yet)</div>
-                        </li>
-                    {% endif %}
-                </ul>
-            </section>
-        </main>
-    </div>
+        <section class="panel-card" aria-label="Schemes Insights Charts">
+            <div class="panel-head">
+                <h2>📊 Health Schemes Visual Analytics (Recharts)</h2>
+            </div>
+            <div id="adminRechartsRoot"></div>
+        </section>
+
+        <section class="panel-card" aria-label="Top Scheme Requests">
+            <div class="panel-head">
+                <h2>🏛️ Scheme Engagement Summary (SQLite)</h2>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Scheme Name</th>
+                            <th>Feedback Count</th>
+                            <th>Average Rating</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if stats %}
+                            {% for row in stats %}
+                                <tr>
+                                    <td><strong>{{ row[0] }}</strong></td>
+                                    <td>{{ row[1] }}</td>
+                                    <td>{{ row[2] if row[2] is not none else '—' }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="3">No citizen lookup or feedback rows recorded in SQLite yet.</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel-card" aria-label="SQLite Explorer">
+            <div class="panel-head">
+                <h2>🗄️ SQLite Database &amp; Grievance Explorer</h2>
+                <div class="tab-bar" role="tablist">
+                    <button type="button" class="db-tab-btn active" data-table="staff_feedback">Staff &amp; Issue Reports</button>
+                    <button type="button" class="db-tab-btn" data-table="feedback">Citizen Feedback</button>
+                    <button type="button" class="db-tab-btn" data-table="requests">Lookup Logs</button>
+                    <button type="button" class="db-tab-btn" data-table="whatsapp_shares">WhatsApp Shares</button>
+                    <button type="button" class="db-tab-btn" data-table="schemes">Scheme Catalog</button>
+                </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <span class="status-note" id="explorerStatusNote">Loading SQLite records...</span>
+                <input type="search" id="explorerFilterInput" class="search-filter-input" placeholder="Filter visible rows...">
+            </div>
+            <div class="table-wrap">
+                <table class="data-table" id="explorerTable">
+                    <thead id="explorerThead"></thead>
+                    <tbody id="explorerTbody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='i18n.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/recharts-dashboard.bundle.js') }}"></script>
+    <script nonce="{{ csp_nonce }}">
+        window.schemesCatalog = {{ schemes | tojson }};
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        let currentTable = 'staff_feedback';
+        let currentRows = [];
+
+        function escHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderExplorerRows() {
+            const thead = document.getElementById('explorerThead');
+            const tbody = document.getElementById('explorerTbody');
+            const filterText = (document.getElementById('explorerFilterInput')?.value || '').trim().toLowerCase();
+            if (!thead || !tbody) return;
+
+            const filtered = filterText
+                ? currentRows.filter(r => JSON.stringify(r).toLowerCase().includes(filterText))
+                : currentRows;
+
+            if (filtered.length === 0) {
+                thead.innerHTML = '';
+                tbody.innerHTML = '<tr><td>No matching records found.</td></tr>';
+                return;
+            }
+
+            const cols = Object.keys(filtered[0]);
+            const canDelete = ['feedback', 'staff_feedback', 'whatsapp_shares'].includes(currentTable);
+            thead.innerHTML = '<tr>' + cols.map(c => `<th>${escHtml(c)}</th>`).join('') + (canDelete ? '<th>Action</th>' : '') + '</tr>';
+
+            tbody.innerHTML = filtered.map(row => {
+                const cells = cols.map(col => {
+                    const val = Array.isArray(row[col]) ? row[col].join(', ') : row[col];
+                    return `<td>${escHtml(val ?? '—')}</td>`;
+                }).join('');
+                const delBtn = canDelete
+                    ? `<td><button type="button" class="delete-row-btn" data-delete-id="${escHtml(row.id)}">Delete</button></td>`
+                    : '';
+                return `<tr>${cells}${delBtn}</tr>`;
+            }).join('');
+        }
+
+        async function loadExplorerTable(tableName) {
+            currentTable = tableName;
+            const statusEl = document.getElementById('explorerStatusNote');
+            if (statusEl) statusEl.textContent = `Loading ${tableName}...`;
+
+            const url = tableName === 'schemes'
+                ? "{{ url_for('admin.api_admin_sqlite_schemes') }}"
+                : `/api/admin/sqlite/table/${encodeURIComponent(tableName)}?limit=100`;
+
+            try {
+                const resp = await fetch(url);
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || 'Failed to load');
+                currentRows = tableName === 'schemes' ? (data.schemes || []) : (data.rows || []);
+                if (statusEl) {
+                    statusEl.textContent = `Showing ${currentRows.length} rows from ${tableName}`;
+                }
+                renderExplorerRows();
+            } catch (err) {
+                if (statusEl) statusEl.textContent = `Error: ${err.message}`;
+            }
+        }
+
+        async function refreshKpiSummary() {
+            try {
+                const resp = await fetch("{{ url_for('admin.api_admin_sqlite_summary') }}");
+                if (!resp.ok) return;
+                const data = await resp.json();
+                const m = data.metrics || {};
+                const counts = data.counts || {};
+                const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+                setEl('kpiRequests', m.total_requests ?? 0);
+                setEl('kpiFeedback', m.total_feedback ?? 0);
+                setEl('kpiRating', `${m.avg_rating ?? 0}/5`);
+                setEl('kpiShares', m.total_shares ?? 0);
+                setEl('kpiStaff', counts.staff_feedback ?? 0);
+            } catch (e) {
+                console.warn('Summary refresh error:', e);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof window.mountSchemesDashboard === 'function') {
+                window.mountSchemesDashboard('adminRechartsRoot', window.schemesCatalog);
+            }
+            loadExplorerTable('staff_feedback');
+
+            document.querySelectorAll('.db-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.db-tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    loadExplorerTable(btn.dataset.table);
+                });
+            });
+
+            document.getElementById('explorerFilterInput')?.addEventListener('input', renderExplorerRows);
+            document.getElementById('refreshSummaryBtn')?.addEventListener('click', () => {
+                refreshKpiSummary();
+                loadExplorerTable(currentTable);
+            });
+
+            document.getElementById('explorerTbody')?.addEventListener('click', async (event) => {
+                const btn = event.target.closest('.delete-row-btn');
+                if (!btn) return;
+                const rowId = btn.dataset.deleteId;
+                if (!rowId) return;
+                try {
+                    const resp = await fetch(`/api/admin/sqlite/table/${encodeURIComponent(currentTable)}/${encodeURIComponent(rowId)}`, {
+                        method: 'DELETE',
+                        headers: { 'X-CSRFToken': csrfToken }
+                    });
+                    if (resp.ok) {
+                        await refreshKpiSummary();
+                        await loadExplorerTable(currentTable);
+                    }
+                } catch (err) {
+                    console.error('Delete row failed:', err);
+                }
+            });
+        });
+    </script>
 </body>
 </html>

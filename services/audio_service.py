@@ -1,4 +1,4 @@
-"""Utilities for generating and resolving Telugu and English audio assets."""
+"""Utilities for generating and resolving English, Telugu, and Hindi audio assets."""
 
 import hashlib
 import os
@@ -136,21 +136,40 @@ def _run_tts_generation(
     return None, "AUDIO_EMPTY_OUTPUT"
 
 
+_TTS_VOICES = {
+    "en": "en-IN-NeerjaNeural",
+    "te": "te-IN-ShrutiNeural",
+    "hi": "hi-IN-SwaraNeural",
+}
+
+
+def normalize_audio_lang(lang: str = "en") -> str:
+    """Normalize a language tag into one of 'en', 'te', or 'hi'."""
+    lower = str(lang or "").strip().lower()
+    if lower.startswith("te"):
+        return "te"
+    if lower.startswith("hi"):
+        return "hi"
+    if lower.startswith("en"):
+        return "en"
+    return "en"
+
+
 def generate_text_audio_with_status(
-    text: str, lang: str = "te"
+    text: str, lang: str = "en"
 ) -> tuple[str | None, str | None]:
     """Generate audio for arbitrary text and return `(relative_static_path, error_code)`."""
     if not text or not isinstance(text, str) or not text.strip():
         return None, "AUDIO_EMPTY_TEXT"
 
-    normalized_lang = "en" if str(lang).lower().startswith("en") else "te"
+    normalized_lang = normalize_audio_lang(lang)
     safe_hash = hashlib.sha256(f"{normalized_lang}_{text}".encode()).hexdigest()
     filename = os.path.join(AUDIO_DIR, f"tts_{normalized_lang}_{safe_hash}.mp3")
 
     if os.path.isfile(filename) and os.path.getsize(filename) > 0:
         return _to_static_rel_path(filename), None
 
-    voice = "en-IN-NeerjaNeural" if normalized_lang == "en" else "te-IN-ShrutiNeural"
+    voice = _TTS_VOICES[normalized_lang]
     return _run_tts_generation(
         voice=voice,
         text=text,
@@ -159,7 +178,7 @@ def generate_text_audio_with_status(
     )
 
 
-def generate_text_audio(text: str, lang: str = "te") -> str | None:
+def generate_text_audio(text: str, lang: str = "en") -> str | None:
     """Generate audio for arbitrary text, returning the relative static path."""
     rel_path, _ = generate_text_audio_with_status(text, lang=lang)
     return rel_path

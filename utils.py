@@ -1,6 +1,7 @@
 """Utility helpers for validating uploaded files and formatting scheme data."""
 
 import hashlib
+import io
 import math
 import re
 import urllib.parse
@@ -9,7 +10,13 @@ import pdfplumber
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
-from config import ALLOWED_EXTENSIONS, ALLOWED_MIME_TYPES, MAX_PDF_PAGES
+from config import (
+    ALLOWED_EXTENSIONS,
+    ALLOWED_IMAGE_EXTENSIONS,
+    ALLOWED_IMAGE_MIME_TYPES,
+    ALLOWED_MIME_TYPES,
+    MAX_PDF_PAGES,
+)
 from logger_config import logger
 
 try:
@@ -43,6 +50,49 @@ def allowed_file(file: FileStorage) -> tuple[bool, str]:
     if file.mimetype not in ALLOWED_MIME_TYPES:
         return False, "Invalid file type."
     return True, filename
+
+
+def allowed_stream_document(file: FileStorage) -> tuple[bool, str, str]:
+    """Validate uploaded PDF or scanned image files for streaming simplification.
+
+    Returns ``(is_valid, safe_filename_or_error, kind)`` where ``kind`` is
+    ``'pdf'``, ``'image'``, or ``''`` on failure.
+    """
+    if not file or not file.filename:
+        return False, "No file selected.", ""
+    filename = secure_filename(file.filename)
+    if "." not in filename:
+        return False, "Invalid filename.", ""
+    extension = filename.rsplit(".", 1)[1].lower()
+    mimetype = (file.mimetype or "").lower()
+
+    if extension in ALLOWED_EXTENSIONS and mimetype in ALLOWED_MIME_TYPES:
+        return True, filename, "pdf"
+    if extension in ALLOWED_IMAGE_EXTENSIONS and mimetype in ALLOWED_IMAGE_MIME_TYPES:
+        return True, filename, "image"
+    return False, "Unsupported file type. Upload a PDF or PNG/JPG/WEBP image.", ""
+
+
+def validate_image_bytes(raw_bytes: bytes) -> tuple[bool, str]:
+    """Verify that uploaded image bytes represent a valid PNG, JPEG, or WebP image."""
+    if not raw_bytes:
+        return False, "Empty image file."
+
+    is_png = raw_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    is_jpeg = raw_bytes.startswith(b"\xff\xd8\xff")
+    is_webp = raw_bytes[:4] == b"RIFF" and raw_bytes[8:12] == b"WEBP"
+    if not (is_png or is_jpeg or is_webp):
+        return False, "Uploaded file signature does not match a valid image."
+
+    try:
+        from PIL import Image, UnidentifiedImageError
+
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            img.verify()
+    except (ImportError, UnidentifiedImageError, OSError, ValueError):
+        return False, "Uploaded image could not be decoded safely."
+
+    return True, ""
 
 
 def safe_url(value: str | None) -> str:

@@ -216,21 +216,93 @@ def whatsapp_share() -> Any:
         return api_error("Scheme not found", 404, error_code="SCHEME_NOT_FOUND")
 
     scheme = schemes[scheme_name]
-    docs_text = ", ".join(
-        doc.get("name_te", doc.get("name", ""))
-        for doc in scheme.get("required_documents", [])
-        if isinstance(doc, dict)
-    )
-    message = (
-        f"🏥 {scheme.get('telugu_name', scheme_name)}\n\n"
-        f"📋 పథకం: {scheme_name}\n\n"
-        f"✅ అర్హత:\n"
-        f"{scheme.get('simplified', {}).get('eligibility', 'వివరాలు చూడండి')}\n\n"
-        f"📄 పత్రాలు:\n"
-        f"{docs_text}\n\n"
-        f"📞 సంప్రదించండి: {scheme.get('eligibility_confirmation', 'Government office')}\n\n"
-        f"🔗 మరిన్ని: {safe_url(scheme.get('official_website', ''))}"
-    )
+    raw_lang = str(data.get("lang", "en")).strip().lower()
+    if raw_lang.startswith("te"):
+        lang = "te"
+    elif raw_lang.startswith("hi"):
+        lang = "hi"
+    else:
+        lang = "en"
+
+    website = safe_url(scheme.get("official_website", ""))
+
+    if lang == "en":
+        docs_text = ", ".join(
+            doc.get("name") or doc.get("name_en", "")
+            for doc in scheme.get("required_documents", [])
+            if isinstance(doc, dict) and (doc.get("name") or doc.get("name_en"))
+        )
+        elig_text = scheme.get("simplified", {}).get("eligibility", "Check official details.")
+        contact_text = (
+            scheme.get("contact_office")
+            or scheme.get("eligibility_confirmation")
+            or "Government health office"
+        )
+        message = (
+            f"🏥 {scheme_name}\n\n"
+            f"📋 Scheme: {scheme_name}\n\n"
+            f"✅ Eligibility:\n"
+            f"{elig_text}\n\n"
+            f"📄 Documents:\n"
+            f"{docs_text}\n\n"
+            f"📞 Contact: {contact_text}\n\n"
+            f"🔗 More Info: {website}"
+        )
+    elif lang == "hi":
+        hi_name = scheme.get("hindi_name") or scheme_name
+        hi_data = scheme.get("hindi", {}) if isinstance(scheme.get("hindi"), dict) else {}
+        docs_text = ", ".join(
+            doc.get("name_hi") or doc.get("name", "")
+            for doc in scheme.get("required_documents", [])
+            if isinstance(doc, dict) and (doc.get("name_hi") or doc.get("name"))
+        )
+        elig_text = (
+            hi_data.get("eligibility")
+            or scheme.get("simplified", {}).get("eligibility", "आधिकारिक विवरण देखें।")
+        )
+        contact_text = (
+            hi_data.get("contact_office")
+            or scheme.get("eligibility_confirmation_hi")
+            or "सरकारी स्वास्थ्य कार्यालय"
+        )
+        message = (
+            f"🏥 {hi_name}\n\n"
+            f"📋 योजना: {hi_name}\n\n"
+            f"✅ पात्रता:\n"
+            f"{elig_text}\n\n"
+            f"📄 आवश्यक दस्तावेज़:\n"
+            f"{docs_text}\n\n"
+            f"📞 संपर्क: {contact_text}\n\n"
+            f"🔗 अधिक जानकारी: {website}"
+        )
+    else:
+        te_name = scheme.get("telugu_name") or scheme_name
+        te_data = scheme.get("telugu", {}) if isinstance(scheme.get("telugu"), dict) else {}
+        docs_text = ", ".join(
+            doc.get("name_te") or doc.get("name", "")
+            for doc in scheme.get("required_documents", [])
+            if isinstance(doc, dict) and (doc.get("name_te") or doc.get("name"))
+        )
+        elig_text = (
+            te_data.get("eligibility")
+            or scheme.get("simplified", {}).get("eligibility", "వివరాలు చూడండి")
+        )
+        contact_text = (
+            scheme.get("contact_office_te")
+            or te_data.get("contact_office")
+            or scheme.get("eligibility_confirmation_te")
+            or "ప్రభుత్వ ఆరోగ్య కార్యాలయం"
+        )
+        message = (
+            f"🏥 {te_name}\n\n"
+            f"📋 పథకం: {te_name}\n\n"
+            f"✅ అర్హత:\n"
+            f"{elig_text}\n\n"
+            f"📄 పత్రాలు:\n"
+            f"{docs_text}\n\n"
+            f"📞 సంప్రదించండి: {contact_text}\n\n"
+            f"🔗 మరిన్ని: {website}"
+        )
 
     db_module = resolve_app_attr("database", database)
     try:
@@ -328,16 +400,21 @@ def staff_report() -> Any:
     if err_resp is not None:
         return err_resp
 
-    required = ["scheme_name", "feedback_type"]
-    if not all(field in data for field in required):
+    raw_feedback_type = data.get("feedback_type") if "feedback_type" in data else data.get("issue_type")
+    if "scheme_name" not in data or raw_feedback_type is None:
         return api_error("Missing required fields", 400, error_code="MISSING_REQUIRED_FIELDS")
 
     schemes = get_smartgov_state()["schemes"]
     scheme_name = data.get("scheme_name")
-    if not isinstance(scheme_name, str) or scheme_name not in schemes:
+    if (
+        not isinstance(scheme_name, str)
+        or (scheme_name != "General Feedback" and scheme_name not in schemes)
+    ):
         return api_error("Scheme not found", 404, error_code="SCHEME_NOT_FOUND")
 
     feedback_type = data.get("feedback_type")
+    if feedback_type is None and "issue_type" in data:
+        feedback_type = data.get("issue_type")
     if not isinstance(feedback_type, str) or not feedback_type.strip():
         return api_error(
             "feedback_type must be a non-empty string.",

@@ -1,1126 +1,1544 @@
 <!DOCTYPE html>
-<html lang="te">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#176b5b">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title data-i18n="appTitle">SmartGov Health | Andhra Pradesh</title>
+    <meta name="theme-color" content="#0f4a7c">
+    <meta name="description" content="SmartGovAI Citizen Health Schemes Portal — English, Telugu &amp; Hindi guide for NTR Vaidya Seva, PM-JAY, 108/104, and maternal health.">
+    <title>SmartGovAI Health Portal | Citizen Healthcare Schemes</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
-    <link rel="stylesheet" href="{{ url_for('static', filename='leaflet/leaflet.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='assets/leaflet/leaflet.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body {% if auto_open_scheme %}data-auto-open="{{ auto_open_scheme }}"{% endif %}>
-<main class="app-shell">
-    <header class="app-header">
-        <div class="brand">
-            <div class="brand-mark" aria-hidden="true">+</div>
-            <div>
-                <p class="eyebrow" data-i18n="appEyebrow">ఆంధ్రప్రదేశ్ ఆరోగ్య సహాయం</p>
-                <h1 data-i18n="appTitle">SmartGov Health</h1>
-                <p class="subhead" data-i18n="appSubhead">జాతీయ మరియు రాష్ట్ర ఆరోగ్య పథకాలు</p>
-            </div>
-        </div>
-        <div class="header-controls">
-            <div class="lang-toggle-group" role="group" aria-label="Language selection">
-                <button id="langTeBtn" class="lang-btn active" type="button" aria-pressed="true" title="తెలుగులోకి మార్చండి" data-i18n="langToggleTe">తెలుగు</button>
-                <button id="langEnBtn" class="lang-btn" type="button" aria-pressed="false" title="Switch to English" data-i18n="langToggleEn">English</button>
-            </div>
-            <div class="control-group" role="group" aria-label="Text size controls">
-                <button id="fontDecBtn" class="control-btn" type="button" aria-label="Decrease text size" title="చిన్న అక్షరాలు" data-i18n-title="fontSizeSmall">A-</button>
-                <button id="fontResetBtn" class="control-btn" type="button" aria-label="Reset text size" title="సాధారణ అక్షరాలు" data-i18n-title="fontSizeNormal">A</button>
-                <button id="fontIncBtn" class="control-btn" type="button" aria-label="Increase text size" title="పెద్ద అక్షరాలు" data-i18n-title="fontSizeLarge">A+</button>
-            </div>
-            <button id="themeToggleBtn" class="control-btn control-group" type="button" aria-label="Toggle theme" title="థీమ్ మార్చండి" data-i18n-title="themeToggle" style="padding: 0 12px; border-right: none;">🌙</button>
-        </div>
-        <button id="installBtn" class="install-btn" type="button" data-i18n="installApp" hidden>Install</button>
-    </header>
+<body class="font-default" data-auto-open="{{ auto_open_scheme | default('', true) }}">
 
-    <section class="emergency-strip" aria-label="Emergency contacts">
-        <a class="call-tile emergency" href="tel:108">
-            <span data-i18n="emergency">అత్యవసరం</span>
-            <strong>108</strong>
-        </a>
-        <a class="call-tile health" href="tel:104">
-            <span data-i18n="healthAdvice">ఆరోగ్య సలహా</span>
-            <strong>104</strong>
-        </a>
-        <a class="call-tile phc" href="#" data-action="expand-map">
-            <span data-i18n="nearbyPhc">దగ్గర సేవ</span>
-            <strong>PHC</strong>
-        </a>
-    </section>
-
-    <section class="toolbar" aria-label="Search health schemes">
-        <div class="search-row">
-            <input id="searchInput" class="search-input" type="search" autocomplete="off"
-                   placeholder="పథకం పేరు లేదా సమస్య రాయండి..." data-i18n-placeholder="searchPlaceholder">
-            <button id="voiceBtn" class="icon-btn" type="button" aria-label="Speak scheme name" data-i18n-aria="voiceBtnAria">🎙</button>
-            <button id="clearSearchBtn" class="icon-btn clear" type="button" aria-label="Clear search" data-i18n-aria="clearSearchAria">×</button>
+    <!-- Offline Network Status Banner -->
+    <div id="offlineStatusBanner" class="offline-status-banner" role="status" aria-live="polite" style="display: none;">
+        <div class="offline-banner-content">
+            <span class="offline-banner-icon">📡</span>
+            <span id="offlineBannerText" data-i18n="offlineBannerMsg">You are currently offline. Displaying cached health scheme data from local browser storage.</span>
         </div>
-        <div id="voiceStatus" class="voice-status" data-i18n="voiceStatusDefault">పథకం వెతకండి లేదా మైక్ నొక్కండి</div>
-        <div class="filters" role="group" aria-label="Scheme filters">
-            <button class="filter-btn" type="button" data-filter="all" data-i18n="filterAll">అన్నీ</button>
-            <button class="filter-btn" type="button" data-filter="ap" data-i18n="filterAp">ఆంధ్రప్రదేశ్</button>
-            <button class="filter-btn" type="button" data-filter="national" data-i18n="filterNational">జాతీయ</button>
-        </div>
-    </section>
-
-    <!-- Symptom Finder Entry Banner -->
-    <div id="symptomEntryBanner" class="symptom-entry-banner" role="button" tabindex="0" style="display: none;">
-        <div class="symptom-entry-content">
-            <span class="symptom-icon">🩺</span>
-            <div>
-                <div class="symptom-title" data-i18n="symptomTitle">నా సమస్య</div>
-                <div class="symptom-subtitle" data-i18n="symptomSubtitle">మీ సమస్యకు సరిపోయే పథకాలను కనుగొనండి</div>
-            </div>
-        </div>
-        <button class="primary-btn symptom-start-btn" data-i18n="symptomStartBtn">ప్రారంభించండి</button>
+        <button type="button" id="offlineRefreshBtn" class="offline-retry-btn" data-i18n="offlineSyncBtn">🔄 Refresh &amp; Sync</button>
     </div>
 
-    <!-- AI Chat Entry Banner -->
-    <div id="chatEntryBanner" class="chat-entry-banner" role="button" tabindex="0" style="display: none;">
-        <div class="chat-entry-content">
-            <span class="chat-icon">🤖</span>
-            <div>
-                <div class="chat-entry-title" data-i18n="chatTitle">పథకాల గురించి అడగండి</div>
-                <div class="chat-entry-subtitle" data-i18n="chatSubtitle">తెలుగులో ప్రశ్నలు అడగండి, AI సహాయం పొందండి</div>
-            </div>
-        </div>
-        <button class="primary-btn" data-action="open-chat" data-i18n="chatBtn">AI సహాయం</button>
+    <div id="offlineIndicator" class="offline-status-banner" style="display: none;">
+        <span data-i18n="offlineModeNotice">📡 Offline Mode - Showing cached data</span>
     </div>
-    <div id="modalBackdrop" class="modal-backdrop" data-action="close-modal"></div>
-    <aside id="resultArea" class="result-panel" aria-live="polite">
-        <div class="empty-state">
-            <span class="empty-icon" aria-hidden="true">👈</span>
-            <h2 data-i18n="emptyStateTitle">పథకాన్ని ఎంచుకోండి</h2>
-            <p data-i18n="emptyStateDesc">పూర్తి వివరాలు చూడటానికి ఎడమవైపు ఉన్న జాబితా నుండి ఒక పథకాన్ని ఎంచుకోండి.</p>
-        </div>
-    </aside>
 
-    <div class="main-grid">
-        <section id="leftColumnMain">
-            <!-- Home View (Default) -->
-            <div id="homeViewContainer">
-                <div id="favoritesSection" class="recently-viewed-section" style="display: none;">
-                    <h2 data-i18n="favoritesTitle">⭐ ఇష్టమైన పథకాలు (Favorites)</h2>
-                    <div id="favoritesList" class="recently-viewed-list"></div>
+    <div id="batchSyncStatusBanner" class="offline-status-banner" style="display: none;"></div>
+
+    <div class="app-shell">
+        <!-- Civic Header & Accessibility Controls -->
+        <header class="hero">
+            <div class="hero-header-top">
+                <div class="hero-brand-block">
+                    <img src="{{ url_for('static', filename='logo.svg') }}" alt="SmartGovAI Health Portal Emblem" class="hero-brand-logo">
+                    <div class="hero-brand-text">
+                        <div class="hero-top-badge-row">
+                            <span class="badge" data-i18n="heroBadge">Citizen Information Guide • Public Health</span>
+                            <span class="hero-sub" data-i18n="heroSub">Accessible Guide for Rural &amp; Elderly Citizens</span>
+                        </div>
+                        <h1 data-i18n="appTitle">SmartGovAI</h1>
+                    </div>
                 </div>
 
-                <div id="recentlyViewedSection" class="recently-viewed-section" style="display: none;">
-                    <h2 data-i18n="recentlyViewedTitle">🕒 ఇటీవల చూసినవి (Recently Viewed)</h2>
-                    <div id="recentlyViewedList" class="recently-viewed-list"></div>
-                </div>
-
-                <div id="schemeGrid" class="scheme-grid" aria-live="polite"></div>
-            </div>
-
-            <!-- Symptom Category View -->
-            <div id="symptomCategoryView" class="symptom-view" style="display: none;">
-                <div class="symptom-nav">
-                    <button class="back-btn primary-btn" data-action="close-symptom-finder" data-i18n="symptomNavBack">← వెనుకకు</button>
-                </div>
-                <div class="symptom-header">
-                    <h2 data-i18n="symptomHeaderTitle">నా సమస్య ఏమిటి?</h2>
-                    <p data-i18n="symptomHeaderSubtitle">మీకు ఏ రకమైన సహాయం కావాలి?</p>
-                </div>
-                <div class="symptom-grid">
-                    <button class="category-card" data-category="hospital">
-                        <span class="cat-icon">🏥</span> <span class="cat-label" data-i18n="catHospital">ఆసుపత్రి / అత్యవసర చికిత్స</span>
-                    </button>
-                    <button class="category-card" data-category="pregnancy">
-                        <span class="cat-icon">🤰</span> <span class="cat-label" data-i18n="catPregnancy">గర్భం / ప్రసవం</span>
-                    </button>
-                    <button class="category-card" data-category="child">
-                        <span class="cat-icon">👶</span> <span class="cat-label" data-i18n="catChild">పిల్లల ఆరోగ్యం</span>
-                    </button>
-                    <button class="category-card" data-category="medicines">
-                        <span class="cat-icon">💊</span> <span class="cat-label" data-i18n="catMedicines">మందులు / పరీక్షలు</span>
-                    </button>
-                    <button class="category-card" data-category="eye_hearing">
-                        <span class="cat-icon">👁️</span> <span class="cat-label" data-i18n="catEyeHearing">కన్ను మరియు వినికిడి</span>
-                    </button>
-                    <button class="category-card" data-category="nutrition_blood">
-                        <span class="cat-icon">🥗</span> <span class="cat-label" data-i18n="catNutrition">పోషణ / రక్తం</span>
-                    </button>
-                    <button class="category-card" data-category="chronic">
-                        <span class="cat-icon">🩺</span> <span class="cat-label" data-i18n="catChronic">దీర్ఘకాలిక వ్యాధులు</span>
-                    </button>
-                    <button class="category-card" data-category="phone_digital">
-                        <span class="cat-icon">📱</span> <span class="cat-label" data-i18n="catTelehealth">ఫోన్ ద్వారా వైద్య సేవలు</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Symptom Results View -->
-            <div id="symptomResultsView" class="symptom-view" style="display: none;">
-                <div class="symptom-nav" style="display: flex; justify-content: space-between;">
-                    <button class="back-btn primary-btn" data-action="show-symptom-categories" data-i18n="symptomNavCategories">← సమస్యలు</button>
-                    <button class="back-btn secondary-btn" data-action="close-symptom-finder" data-i18n="symptomNavAll">అన్ని పథకాలు</button>
-                </div>
-
-                <div class="symptom-results-header" style="margin-top: 15px; margin-bottom: 20px;">
-                    <h3 style="margin: 0; color: var(--ink); font-size: 1.1rem;"><span data-i18n="symptomTitle">మీ ఎంపిక:</span> <span id="symptomResultTitle" style="color: var(--primary);"></span></h3>
-                    <div id="symptomResultCount" class="result-count" style="margin-top: 8px; font-weight: bold; font-size: 1.2rem;"></div>
-                </div>
-
-                <div id="symptomSchemeGrid" class="scheme-grid" aria-live="polite"></div>
-
-                <div id="symptomNoResults" class="empty-state" style="display: none;">
-                    <div>
-                        <strong style="display: block; font-size: 1.2rem; margin-bottom: 10px;" data-i18n="emptyResultsTitle">ఈ సమస్యకు ప్రస్తుతం పథకాలు కనుగొనలేకపోయాము.</strong>
-                        <span style="display: block;" data-i18n="emptyResultsMsg">ఇతర సమస్యను ఎంచుకుని చూడండి.</span>
-                        <div style="margin-top: 20px;">
-                            <button class="primary-btn" style="width: 100%; margin-bottom: 10px;" data-action="show-symptom-categories" data-i18n="symptomNavCategories">ఇతర సమస్యను ఎంచుకోండి</button>
+                <div class="header-controls">
+                    <div class="lang-toggle-wrap" role="group" aria-label="Language Selector">
+                        <span class="lang-label" data-i18n="langLabel">Language:</span>
+                        <div class="lang-buttons">
+                            <div class="lang-toggle-group">
+                                <button id="langEnBtn" class="lang-btn active" type="button" data-i18n="langToggleEn" data-i18n-title="langToggleEnTitle" aria-pressed="true">English</button>
+                                <button id="langTeBtn" class="lang-btn" type="button" data-i18n="langToggleTe" data-i18n-title="langToggleTeTitle" aria-pressed="false">తెలుగు</button>
+                                <button id="langHiBtn" class="lang-btn" type="button" data-i18n="langToggleHi" data-i18n-title="langToggleHiTitle" aria-pressed="false">हिन्दी</button>
+                            </div>
                         </div>
                     </div>
+
+                    <div class="font-size-toggle-wrap" role="group" aria-label="Accessibility Controls">
+                        <span class="font-label" data-i18n="fontSizeLabel">Text Size:</span>
+                        <div class="font-buttons">
+                            <button id="fontDecBtn" type="button" class="font-btn" data-i18n-title="fontSizeSmall" aria-label="Decrease font size">A-</button>
+                            <button id="fontResetBtn" type="button" class="font-btn active" data-i18n-title="fontSizeNormal" aria-label="Reset font size">A</button>
+                            <button id="fontIncBtn" type="button" class="font-btn" data-i18n-title="fontSizeLarge" aria-label="Increase font size">A+</button>
+                        </div>
+                    </div>
+
+                    <div class="header-right-actions">
+                        <button id="themeToggleBtn" type="button" class="contrast-btn" data-i18n-title="themeToggle" aria-label="Switch Theme">
+                            <span class="theme-icon contrast-icon">☀️</span>
+                            <span class="theme-text contrast-text">Light</span>
+                        </button>
+                        <button id="installBtn" type="button" class="install-app-btn hidden" data-i18n="installApp">📲 Install App</button>
+                    </div>
                 </div>
             </div>
 
-            <details class="staff-panel">
-                <summary data-i18n="staffToolsSummary">సచివాలయం / ఆరోగ్య సిబ్బంది సాధనాలు</summary>
+            <p class="hero-lead-subtitle" data-i18n="appSubtitle">Discover free medical care, medicines, surgeries, and government schemes easily.</p>
+        </header>
+
+        <!-- Emergency Toll-Free Quick Strip -->
+        <div class="emergency-strip" aria-label="Emergency Helplines">
+            <a href="tel:108" class="call-tile emergency">
+                <span data-i18n="emergency">🚑 Emergency Ambulance</span>
+                <strong>108</strong>
+            </a>
+            <a href="tel:104" class="call-tile health">
+                <span data-i18n="healthAdvice">🩺 Health Advice &amp; Schemes</span>
+                <strong>104</strong>
+            </a>
+            <a href="tel:102" class="call-tile phc">
+                <span data-i18n="helpline102Title">Mother &amp; Child Express</span>
+                <strong>102</strong>
+            </a>
+        </div>
+
+        <!-- 5-Button AI Assistant & Tools Bar -->
+        <nav class="assistant-bar" aria-label="Smart Health Tools">
+            <div class="assistant-bar-inner">
+                <button type="button" class="assistant-trigger-btn primary" data-action="open-chat">
+                    <span class="assistant-icon">🤖</span>
+                    <div class="assistant-text">
+                        <strong data-i18n="aiAssistantTitle">Ask AI Assistant</strong>
+                        <small data-i18n="aiAssistantSub">Instant answers to your health scheme queries</small>
+                    </div>
+                </button>
+
+                <button type="button" class="assistant-trigger-btn" id="openDashboardBtn" data-action="open-dashboard">
+                    <span class="assistant-icon">📊</span>
+                    <div class="assistant-text">
+                        <strong data-i18n="analyticsTitle">Scheme Analytics</strong>
+                        <small data-i18n="analyticsSub">Category, age &amp; eligibility insights</small>
+                    </div>
+                </button>
+
+                <button type="button" class="assistant-trigger-btn compare-schemes-btn" id="openCompareBtn" data-action="open-compare">
+                    <span class="assistant-icon">⚖️</span>
+                    <div class="assistant-text">
+                        <strong data-i18n="compareSchemes">Compare Schemes</strong>
+                        <small data-i18n="compareSub">Side-by-Side Comparison</small>
+                    </div>
+                </button>
+
+                <button type="button" class="assistant-trigger-btn guided-mode-btn" id="startGuidedBannerBtn" data-action="start-guided-mode">
+                    <span class="assistant-icon">🧭</span>
+                    <div class="assistant-text">
+                        <strong data-i18n="guidedModeTitle">Step-by-Step Scheme Slides</strong>
+                        <small data-i18n="guidedModeSub">Understand schemes clearly one-by-one</small>
+                    </div>
+                </button>
+
+                <button type="button" class="assistant-trigger-btn emergency-btn" id="openEmergencyModalBtn">
+                    <span class="assistant-icon">📞</span>
+                    <div class="assistant-text">
+                        <strong data-i18n="emergencyTitle">Emergency Helplines</strong>
+                        <small data-i18n="emergencySub">108 • 104 • 102 Toll-free helplines</small>
+                    </div>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Primary Home Workspace -->
+        <div id="homeViewContainer">
+            <!-- Health Problem Finder Section -->
+            <section class="symptom-finder-section" aria-label="Symptom and Need Finder">
+                <div id="symptomEntryBanner" class="symptom-entry-banner">
+                    <div class="symptom-entry-content">
+                        <span class="symptom-icon">🩺</span>
+                        <div>
+                            <h2 class="symptom-title" data-i18n="symptomTitle">What is my health concern?</h2>
+                            <p class="symptom-subtitle" data-i18n="symptomSubtitle">Find government schemes matching your health condition</p>
+                        </div>
+                    </div>
+                    <button type="button" class="primary-btn" data-action="show-symptom-categories" data-i18n="symptomStartBtn">Get Started →</button>
+                </div>
+
+                <!-- 19 Quick Health Need Chips (NLP Powered Instant Filter) -->
+                <details class="symptom-finder-details" open>
+                    <summary data-i18n="symptomFinderSummary">🎯 Find schemes matching your medical need (19 Quick Filters)</summary>
+                    <div class="symptom-chips-grid" id="quickNeedChipsBar" aria-label="Quick Health Need Filters">
+                        <button type="button" class="symptom-chip" data-need="surgery aarogyasri operation" data-i18n="symptomChipHospital">🏥 Hospitalization &amp; Surgery</button>
+                        <button type="button" class="symptom-chip" data-need="pregnancy delivery pmmvy jsy" data-i18n="symptomChipPregnancy">🤰 Pregnancy &amp; Maternity</button>
+                        <button type="button" class="symptom-chip" data-need="child newborn vaccination rbsk" data-i18n="symptomChipChildren">👶 Child Health &amp; Vaccines</button>
+                        <button type="button" class="symptom-chip" data-need="generic medicine janaushadhi pharmacy" data-i18n="symptomChipMedicines">💊 Free Medicines &amp; Clinics</button>
+                        <button type="button" class="symptom-chip" data-need="eye cataract spectacles kanti velugu" data-i18n="symptomChipEye">👁️ Eye Care &amp; Free Surgery</button>
+                        <button type="button" class="symptom-chip" data-need="dialysis kidney ckd" data-i18n="symptomChipKidney">🧬 Dialysis &amp; Kidney Care</button>
+                        <button type="button" class="symptom-chip" data-need="cancer chemotherapy radiation" data-i18n="symptomChipCancer">🩺 Cancer Care &amp; Oncology</button>
+                        <button type="button" class="symptom-chip" data-need="tb tuberculosis nikshay nutrition" data-i18n="symptomChipTb">🫁 TB Treatment &amp; Nutrition</button>
+                        <button type="button" class="symptom-chip" data-need="mental health depression tele manas" data-i18n="symptomChipMental">🧠 Mental Health &amp; Counseling</button>
+                        <button type="button" class="symptom-chip" data-need="dental teeth oral cavity" data-i18n="symptomChipDental">🦷 Oral &amp; Dental Health</button>
+                        <button type="button" class="symptom-chip" data-need="disability wheelchair sadarem" data-i18n="symptomChipDisability">🦽 Disability Assistive Aids</button>
+                        <button type="button" class="symptom-chip" data-need="anaemia blood thalassemia transfusion" data-i18n="symptomChipBlood">🩸 Blood Disorders &amp; Thalassemia</button>
+                        <button type="button" class="symptom-chip" data-need="ayush ayurveda homeopathy yoga" data-i18n="symptomChipAyush">🌿 AYUSH &amp; Traditional Medicine</button>
+                        <button type="button" class="symptom-chip" data-need="senior elderly pension 70+" data-i18n="symptomChipElderly">👴 Senior Citizen Care &amp; Pension</button>
+                        <button type="button" class="symptom-chip" data-need="108 104 ambulance emergency" data-i18n="symptomChipEmergency">🚑 Emergency Transport (108/104)</button>
+                        <button type="button" class="symptom-chip" data-need="aarogyasri abha health card insurance" data-i18n="symptomChipInsurance">🛡️ Aarogyasri &amp; ABHA Health Cards</button>
+                        <button type="button" class="symptom-chip" data-need="diabetes sugar bp hypertension" data-i18n="symptomChipDiabetes">🩺 BP &amp; Diabetes Care</button>
+                        <button type="button" class="symptom-chip" data-need="telemedicine doctor phone esanjeevani" data-i18n="symptomChipTelemedicine">📱 Telemedicine (eSanjeevani)</button>
+                        <button type="button" class="symptom-chip" data-need="aarogya asara post operative allowance" data-i18n="symptomChipAsara">💵 Post-Surgery Allowance</button>
+                    </div>
+                </details>
+
+                <!-- Guided Category Grid (Hidden until opened) -->
+                <div id="symptomCategoryView" class="symptom-view" style="display: none;">
+                    <div class="symptom-nav">
+                        <h3 data-i18n="symptomHeaderTitle" style="margin: 0;">What is your health concern?</h3>
+                        <button type="button" class="secondary-btn" data-action="close-symptom-finder" data-i18n="symptomNavAll">All Schemes ✕</button>
+                    </div>
+                    <div class="symptom-grid">
+                        <button type="button" class="category-card" data-symptom="hospital"><span class="cat-icon">🏥</span><span data-i18n="catHospital">Hospital / Emergency Care</span></button>
+                        <button type="button" class="category-card" data-symptom="pregnancy"><span class="cat-icon">🤰</span><span data-i18n="catPregnancy">Pregnancy &amp; Maternity</span></button>
+                        <button type="button" class="category-card" data-symptom="child"><span class="cat-icon">🧒</span><span data-i18n="catChild">Child &amp; Infant Health</span></button>
+                        <button type="button" class="category-card" data-symptom="medicines"><span class="cat-icon">💊</span><span data-i18n="catMedicines">Medicines &amp; Diagnostics</span></button>
+                        <button type="button" class="category-card" data-symptom="eye_hearing"><span class="cat-icon">👁️</span><span data-i18n="catEyeHearing">Eye &amp; Hearing Care</span></button>
+                        <button type="button" class="category-card" data-symptom="nutrition_blood"><span class="cat-icon">🥣</span><span data-i18n="catNutrition">Nutrition &amp; Anemia</span></button>
+                        <button type="button" class="category-card" data-symptom="chronic"><span class="cat-icon">🧬</span><span data-i18n="catChronic">Chronic Diseases</span></button>
+                        <button type="button" class="category-card" data-symptom="phone_digital"><span class="cat-icon">📱</span><span data-i18n="catTelehealth">Telemedicine &amp; Digital Health</span></button>
+                    </div>
+                </div>
+
+                <!-- Symptom Results Grid -->
+                <div id="symptomResultsView" class="symptom-view" style="display: none;">
+                    <div class="symptom-nav">
+                        <button type="button" class="secondary-btn" data-action="show-symptom-categories" data-i18n="symptomNavCategories">← Categories</button>
+                        <strong id="symptomResultTitle"></strong>
+                        <span id="symptomResultCount" class="badge"></span>
+                    </div>
+                    <div id="symptomSchemeGrid" class="schemes-grid"></div>
+                    <div id="symptomNoResults" class="empty-state" style="display: none;" data-i18n="emptyResultsMsg">Try searching with different keywords.</div>
+                </div>
+            </section>
+
+            <!-- Smart Search, Voice & Scheme Catalog Section -->
+            <section class="search-panel" aria-label="Search Health Schemes">
+                <div class="search-panel-header">
+                    <h2 class="search-panel-title" data-i18n="searchSectionTitle">🔍 Search Schemes &amp; Filters</h2>
+                    <p class="search-panel-sub" data-i18n="searchSectionSub">Search by scheme name, medical condition, or keyword</p>
+                </div>
+
+                <div class="search-wrap">
+                    <span class="search-prefix-icon" aria-hidden="true">🔍</span>
+                    <input id="searchInput" class="search-input" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search scheme name or health condition (e.g. Aarogyasri, diabetes, 108)..." autocomplete="off">
+                    <button id="clearSearchBtn" type="button" class="clear-search-btn hidden" data-i18n-title="clearSearchAria" aria-label="Clear search">✕</button>
+                    <button id="voiceBtn" type="button" class="voice-btn" data-i18n-title="voiceBtnTitle" aria-label="Search by voice">🎙️</button>
+                    <button id="searchSubmitBtn" type="button" class="search-submit-btn" data-i18n-title="searchBtnTitle" aria-label="Search schemes">
+                        <span class="search-submit-icon">🔎</span>
+                    </button>
+                </div>
+
+                <div class="search-live-feedback">
+                    <div class="search-feedback-left">
+                        <span id="searchFeedbackDot" class="search-feedback-dot idle"></span>
+                        <span id="searchFeedbackStatus" class="search-feedback-text" aria-live="polite" data-i18n="searchFeedbackDefault">Type a scheme name or medical condition — results update instantly</span>
+                    </div>
+                </div>
+
+                <div id="voiceStatus" class="voice-status" aria-live="polite" data-i18n="voiceStatusDefault">Search schemes or tap microphone</div>
+                <div id="districtSchemesNotice" class="recently-viewed-section" style="display: none; margin-top: 10px;"></div>
+                <div id="searchResultsFull" class="search-feedback-text" style="margin-top: 6px;"></div>
+
+                <!-- Recent Searches Chips -->
+                <div id="recentSearchesSection" class="recent-searches-section" style="display: none; margin-top: 14px;">
+                    <div class="recent-searches-header">
+                        <span class="recent-searches-title-wrap">
+                            <span class="recent-searches-icon">🕒</span>
+                            <span class="recent-searches-title" data-i18n="recentSearchesTitle">Recent Searches:</span>
+                        </span>
+                    </div>
+                    <div id="recentSearchesList" class="recent-searches-list"></div>
+                </div>
+
+                <!-- Level Filters (filterAll NOT preselected with .active in static HTML per frontend contract) -->
+                <div class="filter-row" role="group" aria-label="Scheme Scope Filters">
+                    <span class="filter-label" data-i18n="filterLabel">Filter:</span>
+                    <div class="filter-chips-scroll filter-buttons">
+                        <button class="filter-btn" type="button" data-filter="all" data-i18n="filterAll">All Schemes</button>
+                        <button class="filter-btn" type="button" data-filter="ap" data-i18n="filterAp">Andhra Pradesh</button>
+                        <button class="filter-btn" type="button" data-filter="national" data-i18n="filterNational">National</button>
+                        <button class="filter-btn favorites-btn" type="button" data-filter="favorites" data-i18n="filterFavorites">⭐ Favorites</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Favorites & Recently Viewed Collections -->
+            <div id="favoritesSection" class="recently-viewed-section" style="display: none; margin-top: 16px;">
+                <h2 data-i18n="favoritesTitle">⭐ Favorite Schemes</h2>
+                <div id="favoritesList" class="recent-searches-list"></div>
+            </div>
+
+            <div id="recentlyViewedSection" class="recently-viewed-section" style="display: none; margin-top: 16px;">
+                <h2 data-i18n="recentlyViewedTitle">🕒 Recently Viewed Schemes</h2>
+                <div id="recentlyViewedList" class="recent-searches-list"></div>
+            </div>
+
+            <!-- Main Layout Container -->
+            <section class="schemes-grid-section" aria-label="Health Schemes Catalog" style="margin-top: 20px;">
+                <div class="grid-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                    <div class="grid-header-title-group">
+                        <h2 style="margin: 0; font-size: 1.25rem;" data-i18n="availableSchemesTitle">🏥 Available Government Health Schemes</h2>
+                    </div>
+                    <span id="gridCountBadge" class="count-badge badge">{{ scheme_names | length }} Schemes</span>
+                </div>
+                <div id="schemeGrid" class="scheme-grid" aria-live="polite"></div>
+            </section>
+        </div>
+
+        <!-- Result Details Panel (Populated dynamically on scheme click or AI simplification) -->
+        <section id="resultArea" class="result-panel hidden" aria-live="polite" style="margin-top: 22px;">
+            <div class="result-head">
+                <div class="result-title">
+                    <div id="resultBadges" class="scheme-badges" style="margin-bottom: 8px;"></div>
+                    <h2 id="resTitle">Scheme Name</h2>
+                    <p id="resSubTitle"></p>
+                </div>
+                <div class="result-actions">
+                    <button type="button" id="speakResultBtn" class="speak-page-btn" data-i18n="speakPageBtn">🔊 Listen in English</button>
+                    <button type="button" id="guidedResultBtn" class="guided-mode-btn" data-action="start-guided-mode" data-i18n="startGuidedModeBtn">👉 Guided Step-by-Step</button>
+                    <a id="downloadPdfLink" href="{{ url_for('download_scheme_pdf') }}" target="_blank" rel="noopener noreferrer" class="action-btn" data-i18n="downloadPdfBtn">📥 Download PDF</a>
+                    <button type="button" id="openPortalBtn" class="official-portal-link action-btn" data-i18n="trustOfficialSite">🌐 Official Website</button>
+                </div>
+            </div>
+
+            <!-- Rich Metadata Params / Helplines / Key Treatments -->
+            <div id="richSchemeDetailsMount"></div>
+
+            <!-- 4 Core Scheme Pillars -->
+            <div class="info-cards-grid">
+                <article class="info-card">
+                    <div class="info-card-header">
+                        <h3 data-i18n="eligibilityTitle">👤 Eligibility</h3>
+                        <button type="button" id="audioEligBtn" class="section-audio-btn" title="Listen">🔊</button>
+                    </div>
+                    <p id="resElig"></p>
+                </article>
+                <article class="info-card">
+                    <div class="info-card-header">
+                        <h3 data-i18n="benefitsTitle">🎁 Benefits</h3>
+                        <button type="button" id="audioBenBtn" class="section-audio-btn" title="Listen">🔊</button>
+                    </div>
+                    <p id="resBenefits"></p>
+                </article>
+                <article class="info-card">
+                    <div class="info-card-header">
+                        <h3 data-i18n="documentsTitle">📄 Required Documents</h3>
+                        <button type="button" id="audioDocBtn" class="section-audio-btn" title="Listen">🔊</button>
+                    </div>
+                    <p id="resDocs"></p>
+                </article>
+                <article class="info-card">
+                    <div class="info-card-header">
+                        <h3 data-i18n="stepsTitle">📝 How to Apply</h3>
+                        <button type="button" id="audioStepsBtn" class="section-audio-btn" title="Listen">🔊</button>
+                    </div>
+                    <p id="resSteps"></p>
+                </article>
+            </div>
+
+            <!-- Interactive Eligibility Quiz + Checklist + Trust Meta -->
+            <div id="interactiveToolsMount"></div>
+
+            <!-- Share & Citizen Rating Bar -->
+            <div class="tools-row">
+                <div class="share-channels-row">
+                    <button type="button" id="resultWaBtn" class="action-btn whatsapp-share-btn share-whatsapp-btn" data-i18n="shareWhatsAppBtn">📱 Share on WhatsApp</button>
+                    <button type="button" id="resultSmsBtn" class="action-btn sms-share-btn share-sms-btn" data-i18n="shareSmsBtn">💬 Share via SMS</button>
+                    <button type="button" id="resultQrBtn" class="action-btn qr-card-btn" data-action="print-qr-card" data-i18n="qrCardBtn">📄 QR Flyer</button>
+                    <button type="button" id="resultPrintChecklistBtn" class="action-btn print-checklist-btn" data-i18n="printChecklistBtn">🖨️ Print Checklist</button>
+                    <button type="button" id="resultReportBtn" class="action-btn report-issue-btn" data-i18n="reportIssueBtn">⚠️ Report Issue</button>
+                </div>
+            </div>
+
+            <div class="feedback-section-wrap">
+                <strong data-i18n="feedbackTitle">Was this information helpful?</strong>
+                <div class="feedback-row">
+                    <button type="button" id="quickFbGoodBtn" class="feedback-btn good" data-i18n="feedbackGood">👍 Helpful</button>
+                    <button type="button" id="quickFbBadBtn" class="feedback-btn improve" data-i18n="feedbackImprove">👎 Needs Improvement</button>
+                    <span id="resultFeedbackStatus" class="feedback-status" aria-live="polite"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Secretariat / Staff Tools & Real-Time SSE OCR/PDF Simplifier -->
+        <section class="staff-panel" aria-label="Staff Tools and Document Simplifier" style="margin-top: 22px;">
+            <details id="staffToolsDetails">
+                <summary>
+                    🏛️ <strong data-i18n="staffToolsSummary">Secretariat / Health Staff Tools</strong>
+                </summary>
+
                 <div class="staff-body">
-                    <div class="field">
-                        <label for="schemeSelect" data-i18n="selectSchemeFromList">జాబితా నుండి పథకం</label>
-                        <select id="schemeSelect">
-                            <option value="">-- ఎంచుకోండి --</option>
-                            {% for scheme in schemes.keys()|sort %}
-                            <option value="{{ scheme }}">{{ schemes[scheme].telugu_name }} | {{ scheme }}</option>
-                            {% endfor %}
-                        </select>
+                    <div class="staff-grid">
+                        <!-- Catalog Dropdown Picker -->
+                        <div class="staff-box field">
+                            <label for="schemeSelect" data-i18n="selectSchemeFromList">Select Scheme From List</label>
+                            <div class="inline-form-row">
+                                <select id="schemeSelect">
+                                    <option value="" data-i18n="selectDropdownPlaceholder">-- Select Scheme --</option>
+                                    {% for name in scheme_names %}
+                                        <option value="{{ name }}">{{ name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button id="showSelectedBtn" type="button" class="primary-btn" data-i18n="showDetailsBtn">Show Details</button>
+                            </div>
+                        </div>
+
+                        <!-- Live SSE PDF / Scanned Image Simplifier -->
+                        <div class="staff-box field">
+                            <form id="pdfUploadForm" enctype="multipart/form-data">
+                                <label for="pdfInput" data-i18n="pdfDocumentLabel">PDF / Image Document</label>
+                                <p class="ocr-hint" data-i18n="pdfOcrSupport">Supports scanned image documents (OCR) &amp; PDFs (Max: 20 MB)</p>
+
+                                <input id="pdfInput" name="document" type="file" accept=".pdf,image/png,image/jpeg,image/webp">
+
+                                <!-- Document Thumbnail Preview Card -->
+                                <div id="documentPreviewBox" class="document-preview-box hidden">
+                                    <div id="previewThumbBox" class="preview-thumb-box">📄</div>
+                                    <div class="preview-meta">
+                                        <strong id="previewFileName">document.pdf</strong>
+                                        <small id="previewFileMeta"></small>
+                                    </div>
+                                    <button type="button" id="clearFilePreviewBtn" class="clear-preview-btn" aria-label="Remove file">✕</button>
+                                </div>
+
+                                <label class="consent-row">
+                                    <input type="checkbox" id="consentCheck" name="consent" value="true">
+                                    <span data-i18n="pdfConsent">I confirm this document contains no personal data / PII and consent to processing</span>
+                                </label>
+
+                                <button id="pdfSubmitBtn" type="submit" class="primary-btn" data-i18n="pdfSimplifyBtn">Simplify Document</button>
+                            </form>
+
+                            <!-- Real-Time 4-Step OCR / AI Scan Progress Card -->
+                            <div id="docScanTracker" class="doc-scan-card hidden" role="status" aria-live="polite">
+                                <div class="doc-scan-header-row">
+                                    <span id="scanStageBadge" class="doc-scan-badge"><span class="pulse-ring"></span> Scanning</span>
+                                    <span id="scanStagePct" class="doc-scan-percentage">0%</span>
+                                </div>
+                                <div class="doc-scan-visual-wrap">
+                                    <div class="doc-scan-sheet">
+                                        <div class="doc-scan-line"></div>
+                                        <div class="doc-scan-line medium"></div>
+                                        <div class="doc-scan-line short"></div>
+                                        <div class="doc-scan-laser"></div>
+                                    </div>
+                                    <div>
+                                        <div id="scanStageTitle" class="doc-scan-title">Reading document...</div>
+                                        <p id="scanStageSub" class="doc-scan-subtitle">Preparing extraction pipeline...</p>
+                                    </div>
+                                </div>
+                                <div class="doc-scan-progress-bar-wrap">
+                                    <div id="scanProgressFill" class="doc-scan-progress-bar-fill" style="width: 0%;"></div>
+                                </div>
+                                <div class="doc-scan-steps-row">
+                                    <span class="doc-scan-step" data-step="reading"><span class="step-num">1</span> Verify</span>
+                                    <span class="doc-scan-step" data-step="ocr_ingest"><span class="step-num">2</span> OCR</span>
+                                    <span class="doc-scan-step" data-step="analyzing"><span class="step-num">3</span> AI</span>
+                                    <span class="doc-scan-step" data-step="complete"><span class="step-num">4</span> Done</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <button id="dropdownBtn" class="primary-btn" type="button" data-i18n="showDetailsBtn">వివరాలు చూపించు</button>
-                    <div class="field">
-                        <label for="pdfUpload" data-i18n="pdfDocumentLabel">PDF పత్రం</label>
-                        <input type="file" id="pdfUpload" accept="application/pdf">
-                    </div>
-                    <div class="privacy-warning" style="margin: 12px 0 0; font-size: 0.85rem;" data-i18n="privacyWarning">
-                        🔒 గోప్యతా నోటీసు: ఆధార్ కార్డు నంబర్లు లేదా వ్యక్తిగత వైద్య పత్రాలను ఇక్కడ అప్‌లోడ్ చేయవద్దు.
-                    </div>
-                    <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;margin:12px 0 12px;font-size:0.85rem;cursor:pointer;">
-                        <input type="checkbox" id="pdfConsent" style="margin-top:3px;">
-                        <span data-i18n="pdfConsent">నేను వ్యక్తిగత డేటాను అప్‌లోడ్ చేయడం లేదని ధృవీకరిస్తున్నాను (I consent to document processing without PII)</span>
-                    </label>
-                    <button id="uploadBtn" class="secondary-btn" type="button" data-i18n="pdfSimplifyBtn" disabled style="opacity: 0.5; cursor: not-allowed; transition: all 0.2s;">PDF ను సరళీకరించు</button>
                 </div>
             </details>
         </section>
 
-        <aside id="resultArea" class="result-panel" aria-live="polite">
-            <div class="empty-state">
+        <!-- Inline Andhra Pradesh Healthcare Facilities GIS Map -->
+        <section class="result-panel" id="inlineMapContainer" aria-label="Healthcare Facilities Map" style="margin-top: 22px;">
+            <div class="result-head" style="margin-bottom: 12px;">
                 <div>
-                    <strong data-i18n="aboutSchemeTitle">పథకం ఎంచుకోండి</strong>
-                    <span data-i18n="emptyResultsMsg">వివరాలు ఇక్కడ కనిపిస్తాయి.</span>
+                    <h2 data-i18n="mapHeader" style="margin: 0;">📍 Nearby Healthcare Facilities</h2>
+                    <span id="mapStatus" class="badge" style="margin-top: 4px; display: inline-block;"></span>
+                </div>
+                <div class="result-actions">
+                    <button type="button" id="btnLocation" class="action-btn" data-i18n="mapLocationBtn">📍 My Location</button>
+                    <button type="button" id="btnMode" class="action-btn" data-i18n="mapViewAllBtn">🗺️ View All AP</button>
+                    <button type="button" class="action-btn" data-action="expand-map" data-i18n="mapExpand">Expand Map ⤢</button>
                 </div>
             </div>
-        </aside>
-    </div>
 
-    <p class="footer-note" data-i18n="quizDisclaimer">అధికారిక ఆసుపత్రి, PHC, ASHA/ANM లేదా గ్రామ సచివాలయం వద్ద చివరి అర్హతను తప్పక ధృవీకరించండి.</p>
-
-    <div style="background: #f3f0e9; border-top: 2px solid var(--border); padding: 16px; margin-top: 20px; text-align: center;">
-        <button type="button" id="footerReportBtn" class="secondary-btn" style="width:100%; min-height: 52px; margin-bottom: 10px;" data-i18n="reportIssueBtn">⚠️ సమస్య నివేదించండి</button>
-        <div id="offlineIndicator" style="display:none; color: var(--red); font-weight: 800; margin-top: 8px;">
-            📡 ఆఫ్‌లైన్ మోడ్ - కాష్‌ చేసిన సమాచారం చూపిస్తున్నాం
-        </div>
-    </div>
-</main>
-
-<!-- Guided Mode Modal -->
-<div id="guidedModeOverlay" role="dialog" aria-modal="true" aria-labelledby="guidedTitle" style="display:none;" aria-live="polite">
-    <div class="guided-content-wrapper">
-        <div class="guided-header">
-            <h2 id="guidedTitle" tabindex="-1"></h2>
-            <div class="guided-header-actions">
-                <div id="guidedFavoriteContainer"></div>
-                <button class="guided-close-btn" aria-label="Close guided mode" data-action="guided-close">✕</button>
-            </div>
-        </div>
-        <div class="guided-progress">
-            <span id="guidedProgressText">దశ 1 / 6</span>
-        </div>
-        <div class="guided-body" id="guidedBody">
-            <!-- Dynamic Content -->
-        </div>
-        <div class="guided-footer">
-            <div style="display: flex; gap: 10px; width: 100%; margin-bottom: 10px;">
-                <button type="button" id="guidedPrevBtn" class="guided-nav-btn secondary-btn" data-action="guided-prev" style="flex:1;">← వెనుకకు</button>
-                <button type="button" id="guidedNextBtn" class="guided-nav-btn primary-btn" data-action="guided-next" style="flex:1;">తర్వాత →</button>
-            </div>
-            <button type="button" class="guided-nav-btn secondary-btn" data-action="guided-close" style="width: 100%; background: var(--surface-1); color: var(--ink);">✕ Close</button>
-        </div>
-    </div>
-</div>
-
-<!-- Feedback Modal -->
-<div id="feedbackOverlay" class="feedback-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle" aria-hidden="true">
-    <div class="feedback-modal">
-        <div class="feedback-header">
-            <h2 id="feedbackTitle" tabindex="-1" data-i18n="feedbackTitle">మీ అభిప్రాయం</h2>
-            <button type="button" class="feedback-close-btn" aria-label="Close" data-action="close-feedback">✕</button>
-        </div>
-        <div class="feedback-body">
-            <div id="feedbackStatus" class="feedback-status" aria-live="polite"></div>
-
-            <p class="feedback-prompt" data-i18n="feedbackRating">ఈ పథకం గురించి సమాచారం ఉపయోగకరంగా ఉందా?</p>
-            <div class="star-rating" role="group" aria-label="Rating">
-                <button type="button" data-action="set-rating" data-value="1" aria-label="1 / 5">☆</button>
-                <button type="button" data-action="set-rating" data-value="2" aria-label="2 / 5">☆</button>
-                <button type="button" data-action="set-rating" data-value="3" aria-label="3 / 5">☆</button>
-                <button type="button" data-action="set-rating" data-value="4" aria-label="4 / 5">☆</button>
-                <button type="button" data-action="set-rating" data-value="5" aria-label="5 / 5">☆</button>
+            <div class="map-controls-bar" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                <select id="typeSelect" class="compare-select" aria-label="Facility Type" style="flex: 1; min-width: 140px;">
+                    <option value="all" data-i18n="mapTypeAll">All Facilities</option>
+                    <option value="PHC">PHC</option>
+                    <option value="CHC">CHC</option>
+                    <option value="Hospital" data-i18n="mapTypeHospital">Hospital</option>
+                    <option value="District Hospital" data-i18n="mapTypeDistrict">District Hospital</option>
+                </select>
+                <select id="districtSelect" class="compare-select" aria-label="District" style="flex: 1; min-width: 150px;"></select>
+                <select id="mandalSelect" class="compare-select" aria-label="Mandal" disabled style="flex: 1; min-width: 150px;"></select>
+                <select id="villageSelect" class="compare-select" aria-label="Village" disabled style="flex: 1; min-width: 150px;"></select>
+                <input id="facilitySearchInput" type="search" class="compare-select" data-i18n-placeholder="mapSearchPlaceholder" placeholder="🔍 Search facilities..." style="flex: 1.2; min-width: 180px;">
             </div>
 
-            <p class="feedback-prompt" data-i18n="feedbackComment">మీకు ఎలా అనిపించింది? (ఐచ్ఛికం)</p>
-            <div class="feedback-chips">
-                <button type="button" class="chip" data-action="set-feedback-chip" data-value="మంచి సమాచారం">మంచి సమాచారం</button>
-                <button type="button" class="chip" data-action="set-feedback-chip" data-value="ఇంకా సులభంగా ఉండాలి">ఇంకా సులభంగా ఉండాలి</button>
-                <button type="button" class="chip" data-action="set-feedback-chip" data-value="సమాచారం పూర్తిగా లేదు">సమాచారం పూర్తిగా లేదు</button>
+            <div id="inlineMap" class="map-container" style="height: 360px; border-radius: 12px; border: 1px solid var(--border); background: #e2e8f0;"></div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="portal-footer">
+            <p class="footer-note" data-i18n="footerDesc">
+                This platform is designed to simplify government healthcare schemes. We value your feedback to improve this project.
+            </p>
+            <div class="footer-links">
+                <button type="button" id="footerFeedbackBtn" class="action-btn open-feedback-btn" data-i18n="reportIssueBtn">⚠️ Report Issue</button>
+                <button type="button" id="footerCompareBtn" class="action-btn" data-action="open-compare" data-i18n="compareSchemes">Compare Schemes</button>
+                <a href="{{ url_for('analytics') }}" class="action-btn" data-i18n="footerAdminDashboard">📊 Admin / Impact Dashboard</a>
             </div>
-
-            <label for="feedbackComment" class="feedback-prompt" data-i18n="feedbackComment">వివరణ (ఐచ్ఛికం)</label>
-            <textarea id="feedbackComment" rows="3" placeholder="మీ వ్యాఖ్య రాయండి..."></textarea>
-        </div>
-        <div class="feedback-footer">
-            <button type="button" class="btn secondary-btn" data-action="close-feedback" data-i18n="feedbackCancel">రద్దు (Cancel)</button>
-            <button type="button" class="btn primary-btn" data-action="submit-feedback" data-i18n="feedbackSubmit">పంపండి (Submit)</button>
-        </div>
+        </footer>
     </div>
-</div>
 
-<!-- AI Chat Overlay -->
-<div id="chatOverlay" class="chat-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chatTitle" aria-hidden="true">
-    <div class="chat-container">
+    <!-- Floating AI Assistant FAB -->
+    <button type="button" class="floating-assistant-btn" data-action="open-chat" aria-label="Open AI Assistant" title="SmartGov AI Assistant">
+        <span class="floating-bot-icon">🤖</span>
+    </button>
+
+    <!-- Modals & Overlays -->
+    <!-- 1. Recharts Schemes Analytics Modal -->
+    <dialog id="schemesDashboardModal" class="app-dialog dashboard-modal" aria-label="Schemes Analytics Dashboard">
+        <div class="dashboard-modal-inner">
+            <div class="dialog-header">
+                <div>
+                    <h2 data-i18n="dashboardModalHeading">📊 Health Schemes Analytics Dashboard</h2>
+                    <small data-i18n="dashboardModalSub">Live categorization, budget limits &amp; demographic insights</small>
+                </div>
+                <button type="button" class="dialog-close-btn" data-action="close-dashboard" aria-label="Close">✕</button>
+            </div>
+            <div id="schemesDashboardRoot" class="dialog-body" style="overflow-y: auto; flex: 1;"></div>
+        </div>
+    </dialog>
+
+    <!-- 2. Compare Schemes Modal -->
+    <dialog id="compareModal" class="app-dialog compare-dialog" aria-label="Compare Schemes">
+        <div class="dialog-header">
+            <h2 data-i18n="compareModalTitle">Compare Schemes</h2>
+            <button type="button" class="dialog-close-btn" data-action="close-compare" aria-label="Close">✕</button>
+        </div>
+        <div class="dialog-body compare-dialog-body">
+            <div class="compare-selectors">
+                <div class="compare-field">
+                    <label for="compareSelect1" data-i18n="compareSelect1">First Scheme</label>
+                    <select id="compareSelect1" class="compare-select"></select>
+                </div>
+                <div class="compare-field">
+                    <label for="compareSelect2" data-i18n="compareSelect2">Second Scheme</label>
+                    <select id="compareSelect2" class="compare-select"></select>
+                </div>
+            </div>
+            <div id="compareResults" class="compare-results"></div>
+        </div>
+    </dialog>
+
+    <!-- 3. Emergency Helplines Modal -->
+    <dialog id="emergencyModal" class="app-dialog emergency-dialog" aria-label="Emergency Helplines">
+        <div class="dialog-header">
+            <h2 data-i18n="emergencyTitle">Emergency Helplines</h2>
+            <button type="button" id="closeEmergencyModalBtn" class="dialog-close-btn" aria-label="Close">✕</button>
+        </div>
+        <div class="dialog-body">
+            <div class="emergency-cards-grid">
+                <a href="tel:108" class="emergency-card red">
+                    <span class="emergency-number">🚑 108</span>
+                    <strong data-i18n="helpline108Title">Emergency Ambulance</strong>
+                    <small data-i18n="helpline108Sub">Free 24/7 Emergency Transport</small>
+                </a>
+                <a href="tel:104" class="emergency-card blue">
+                    <span class="emergency-number">🩺 104</span>
+                    <strong data-i18n="helpline104Title">Medical Advice Helpline</strong>
+                    <small data-i18n="helpline104Sub">Health guidance &amp; scheme info</small>
+                </a>
+                <a href="tel:102" class="emergency-card purple">
+                    <span class="emergency-number">🤱 102</span>
+                    <strong data-i18n="helpline102Title">Mother &amp; Child Express</strong>
+                    <small data-i18n="helpline102Sub">Transport for pregnant women &amp; infants</small>
+                </a>
+                <a href="tel:14416" class="emergency-card blue">
+                    <span class="emergency-number">🧠 14416</span>
+                    <strong data-i18n="helplineTeleManasTitle">Tele-MANAS</strong>
+                    <small data-i18n="helplineTeleManasSub">24/7 Free Mental Health Counseling</small>
+                </a>
+                <a href="tel:181" class="emergency-card red">
+                    <span class="emergency-number">🛡️ 181</span>
+                    <strong data-i18n="helpline181Title">Women's Helpline</strong>
+                    <small data-i18n="helpline181Sub">Protection &amp; welfare support</small>
+                </a>
+                <a href="tel:14555" class="emergency-card purple">
+                    <span class="emergency-number">🏥 14555</span>
+                    <strong data-i18n="helplinePmjayTitle">PM-JAY Ayushman Bharat</strong>
+                    <small data-i18n="helplinePmjaySub">National Health Card Support Desk</small>
+                </a>
+            </div>
+            <p class="emergency-footer" data-i18n="emergencyNote">All these helplines are Toll-Free and can be dialed from any mobile or landline.</p>
+        </div>
+    </dialog>
+
+    <!-- 4. Multi-Turn AI Chat Modal -->
+    <dialog id="chatModal" class="chat-dialog" aria-label="SmartGov AI Chat">
         <div class="chat-header">
-            <h2 id="chatTitle" tabindex="-1" data-i18n="chatModalTitle">🤖 SmartGov AI సహాయకుడు</h2>
-            <button type="button" class="chat-close-btn" aria-label="Close chat" data-action="close-chat">✕</button>
-        </div>
-        <div id="chatMessages" class="chat-messages" aria-live="polite">
-            <div class="chat-msg bot">
-                <p data-i18n="chatWelcome">నమస్కారం! నేను SmartGov AI సహాయకుడిని. ఆంధ్రప్రదేశ్ ప్రభుత్వ ఆరోగ్య పథకాల గురించి మీరు ఏమైనా అడగవచ్చు.</p>
+            <div class="chat-header-title">
+                <div class="chat-header-avatar">🤖</div>
+                <div>
+                    <div class="chat-title-row">
+                        <h2 data-i18n="chatModalTitle">SmartGovAI Health Advisor</h2>
+                        <span class="chat-online-badge" data-i18n="chatStatusOnline">AI Online</span>
+                    </div>
+                    <p class="chat-subtitle" data-i18n="chatModalSub">AP &amp; National Healthcare Schemes Virtual Advisor</p>
+                </div>
+            </div>
+            <div class="chat-header-actions">
+                <span id="chatActiveModelBadge" class="chat-model-badge">🤖 gemini-3.1-flash-lite</span>
+                <button type="button" id="downloadChatBtn" class="chat-header-action-btn" data-i18n-title="downloadChatBtn" aria-label="Download chat">⬇️</button>
+                <button type="button" id="chatClearHistoryBtn" class="chat-header-action-btn" data-i18n-title="clearChatTitle" aria-label="Clear chat">🗑️</button>
+                <button type="button" class="dialog-close-btn" data-action="close-chat" data-i18n-aria-label="chatCloseAria" aria-label="Close chat">✕</button>
             </div>
         </div>
-        <div class="chat-suggestions" id="chatSuggestionsContainer">
-            <button type="button" class="chip chat-suggestion" data-action="chat-suggestion" data-question-te="నాకు ఆసుపత్రిలో ఉచిత చికిత్స కావాలి" data-question-en="How to get free hospital treatment?">🏥 <span data-i18n="chatSugg1">ఉచిత చికిత్స</span></button>
-            <button type="button" class="chip chat-suggestion" data-action="chat-suggestion" data-question-te="గర్భిణీ స్త్రీలకు ఏ పథకాలు ఉన్నాయి?" data-question-en="What schemes are available for pregnant women?">🤰 <span data-i18n="chatSugg2">గర్భిణీలకు పథకాలు</span></button>
-            <button type="button" class="chip chat-suggestion" data-action="chat-suggestion" data-question-te="ఆరోగ్యశ్రీకి అర్హత ఏమిటి?" data-question-en="What is the eligibility for Aarogyasri?">⭐ <span data-i18n="chatSugg3">ఆరోగ్యశ్రీ అర్హత</span></button>
-            <button type="button" class="chip chat-suggestion" data-action="chat-suggestion" data-question-te="108 అంబులెన్స్ సేవ ఎలా పొందాలి?" data-question-en="How to call the 108 emergency ambulance?">🚑 <span data-i18n="chatSugg4">108 అంబులెన్స్</span></button>
-        </div>
-        <div class="chat-input-area">
-            <textarea id="chatInput" rows="2" placeholder="మీ ప్రశ్న రాయండి..." maxlength="500" data-i18n-placeholder="chatPlaceholder"></textarea>
-            <button type="button" class="btn primary-btn chat-send-btn" data-action="send-chat" aria-label="Send" data-i18n="chatSendBtn">పంపండి →</button>
-        </div>
-    </div>
-</div>
 
-<!-- Map Overlay -->
-<div id="mapOverlay" class="map-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mapTitle" aria-hidden="true">
-    <div class="map-header">
-        <h2 id="mapTitle" tabindex="-1" data-i18n="mapHeader">🏥 దగ్గరలోని ఆరోగ్య కేంద్రాలు</h2>
-        <button type="button" class="map-close-btn" aria-label="Close" data-action="close-map">✕</button>
-    </div>
-    <div style="position: relative; flex: 1; display: flex; flex-direction: column;">
-        <!-- The Map -->
-        <div id="fullScreenMap" class="map-container" style="flex: 1; width: 100%; z-index: 1;"></div>
-        
-        <!-- Floating Glassmorphism Filters -->
-        <div class="map-filters-ui" id="mapFiltersUiFull" style="position: absolute; top: 12px; left: 12px; right: 12px; max-width: 360px; z-index: 10000; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.15); padding: 16px; max-height: calc(100vh - 100px); overflow-y: auto;">
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-                <button type="button" class="primary-btn" id="btnLocationFull" style="flex:1; border-radius: 8px;" data-i18n="mapLocationBtn">📍 నా స్థానం</button>
-                <button type="button" class="secondary-btn" id="btnModeFull" style="flex:1; border-radius: 8px;" data-i18n="mapViewAllBtn">🗺️ మొత్తం AP</button>
+        <div class="chat-model-selector">
+            <span class="model-select-label" data-i18n="chatModelLabel">AI Mode:</span>
+            <div class="model-chips-group">
+                <button type="button" class="model-chip active" data-mode="fast" data-i18n="modeFast" aria-checked="true">Fast (Flash Lite)</button>
+                <button type="button" class="model-chip" data-mode="accurate" data-i18n="modeComplex" aria-checked="false">Detailed (Pro Preview)</button>
             </div>
-            <div style="margin-bottom: 12px;">
-                <input type="text" id="searchInputFull" class="map-select" placeholder="🔍 వెతకండి..." data-i18n-placeholder="mapSearchPlaceholder" style="width:100%; box-sizing: border-box; border-radius: 8px; border: 1px solid #ddd; padding: 10px;">
+        </div>
+
+        <div id="chatMessages" class="chat-messages">
+            <div class="chat-bubble-wrap bot-wrap">
+                <div class="chat-avatar bot-avatar" aria-hidden="true">🤖</div>
+                <div class="chat-bubble bot-bubble">
+                    <p data-i18n="chatWelcome">Hello! I am SmartGovAI, your official Healthcare &amp; Welfare Schemes Advisor. You can ask any question regarding AP and National healthcare schemes (Dr. NTR Vaidya Seva / Aarogyasri, PM-JAY, maternal assistance, free medicines).</p>
+                </div>
             </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-                <div style="flex: 1 1 45%;">
-                    <label for="typeSelectFull" style="font-size: 0.85rem; font-weight: 600; color: var(--ink);" data-i18n="mapType">రకం:</label>
-                    <select id="typeSelectFull" class="map-select" style="width:100%; border-radius: 8px;">
-                        <option value="all" data-i18n="mapTypeAll">అన్నీ</option>
-                        <option value="PHC" data-i18n="mapTypePhc">PHC</option>
-                        <option value="CHC" data-i18n="mapTypeChc">CHC</option>
-                        <option value="Hospital" data-i18n="mapTypeHospital">Hospital</option>
+        </div>
+
+        <div class="chat-quick-questions">
+            <span class="quick-prompt-label" data-i18n="chatQuickPromptLabel">Suggestions:</span>
+            <button type="button" class="quick-q-btn" data-action="chat-suggestion"
+                data-question="How to get free hospital treatment?"
+                data-question-en="How to get free hospital treatment?"
+                data-question-te="ఉచిత చికిత్స ఎలా పొందాలి?"
+                data-question-hi="अस्पताल में मुफ्त इलाज कैसे मिलेगा?"
+                data-i18n="chatSugg1">How to get free hospital treatment?</button>
+            <button type="button" class="quick-q-btn" data-action="chat-suggestion"
+                data-question="What schemes are available for pregnant women?"
+                data-question-en="What schemes are available for pregnant women?"
+                data-question-te="గర్భిణీ స్త్రీలకు ఏ పథకాలు ఉన్నాయి?"
+                data-question-hi="गर्भवती महिलाओं के लिए कौन सी योजनाएं हैं?"
+                data-i18n="chatSugg2">What schemes are available for pregnant women?</button>
+            <button type="button" class="quick-q-btn" data-action="chat-suggestion"
+                data-question="What is the eligibility for Aarogyasri?"
+                data-question-en="What is the eligibility for Aarogyasri?"
+                data-question-te="ఆరోగ్యశ్రీకి అర్హత ఏమిటి?"
+                data-question-hi="आरोग्यश्री की पात्रता क्या है?"
+                data-i18n="chatSugg3">What is the eligibility for Aarogyasri?</button>
+            <button type="button" class="quick-q-btn" data-action="chat-suggestion"
+                data-question="How to call the 108 emergency ambulance?"
+                data-question-en="How to call the 108 emergency ambulance?"
+                data-question-te="108 అంబులెన్స్ సేవ ఎలా పొందాలి?"
+                data-question-hi="108 आपातकालीन एम्बुलेंस कैसे बुलाएं?"
+                data-i18n="chatSugg4">How to call the 108 emergency ambulance?</button>
+        </div>
+
+        <form id="chatForm" class="chat-input-bar">
+            <button type="button" id="chatMicBtn" class="chat-mic-btn" aria-label="Voice Question"><span class="mic-icon">🎙️</span></button>
+            <input id="chatInput" type="text" data-i18n-placeholder="chatInputPlaceholder" placeholder="Ask any question (e.g., How to apply for Aarogyasri card?)..." autocomplete="off">
+            <button type="submit" class="chat-send-btn" data-action="send-chat" data-i18n="chatSendBtn">Send</button>
+        </form>
+        <p class="footer-note" data-i18n="chatDisclaimer" style="margin: 6px 14px;">⚠️ AI responses are for guidance only. Please verify with your local Village/Ward Secretariat or hospital Aarogya Mithra desk for formal confirmation.</p>
+    </dialog>
+
+    <!-- 5. Detailed Issue / Feedback Modal -->
+    <dialog id="feedbackModal" class="app-dialog feedback-dialog" aria-label="Report Issue or Feedback">
+        <div class="dialog-header">
+            <h2 data-i18n="reportModalTitle">Report Issue / Feedback</h2>
+            <button type="button" class="dialog-close-btn" data-action="close-feedback" aria-label="Close">✕</button>
+        </div>
+        <div class="dialog-body">
+            <form id="feedbackForm" class="feedback-form">
+                <div class="field">
+                    <label for="feedbackType" data-i18n="feedbackCategoryLabel">Category:</label>
+                    <select id="feedbackType">
+                        <option value="wrong_info" data-i18n="feedbackOptionWrongInfo">Incorrect Information</option>
+                        <option value="audio_issue" data-i18n="feedbackOptionAudio">Audio Issue</option>
+                        <option value="missing_scheme" data-i18n="feedbackOptionMissing">Missing Scheme</option>
+                        <option value="suggestion" data-i18n="feedbackOptionSuggestion">Suggestion</option>
                     </select>
                 </div>
-                <div style="flex: 1 1 45%;">
-                    <label for="districtSelectFull" style="font-size: 0.85rem; font-weight: 600; color: var(--ink);" data-i18n="mapDistrict">జిల్లా:</label>
-                    <select id="districtSelectFull" class="map-select" style="width:100%; border-radius: 8px;"><option value="">-- ఎంచుకోండి --</option></select>
+
+                <div class="field">
+                    <label for="feedbackMessage" data-i18n="feedbackDescLabel">Description:</label>
+                    <textarea id="feedbackMessage" rows="4" data-i18n-placeholder="feedbackPlaceholder" placeholder="Briefly describe the issue..."></textarea>
+                </div>
+
+                <div id="feedbackFormError" class="feedback-status error" style="display: none;"></div>
+                <div id="feedbackStatus" class="feedback-status" aria-live="polite"></div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px;">
+                    <button type="button" class="secondary-btn" data-action="close-feedback" data-i18n="feedbackCancel">Cancel</button>
+                    <button type="submit" class="primary-btn" data-i18n="feedbackSubmitBtn">Submit Feedback</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- 6. Full-Screen AP GIS Map Overlay -->
+    <div id="fullScreenMapContainer" class="fullscreen-map-overlay hidden" style="display: none;" role="dialog" aria-modal="true" aria-label="Full Screen Map">
+        <div class="map-overlay-header">
+            <h2 data-i18n="mapOverlayTitle" style="margin: 0;">Andhra Pradesh Healthcare Centres &amp; PHC Map</h2>
+            <span id="mapStatusFull" class="badge"></span>
+            <button type="button" class="dialog-close-btn" data-action="close-map" data-i18n="mapCollapse">Collapse ✕</button>
+        </div>
+        <div class="map-controls-bar" style="padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" id="btnLocationFull" class="action-btn" data-i18n="mapLocationBtn">📍 My Location</button>
+            <button type="button" id="btnModeFull" class="action-btn" data-i18n="mapViewAllBtn">🗺️ View All AP</button>
+            <select id="typeSelectFull" class="compare-select">
+                <option value="all" data-i18n="mapTypeAll">All Facilities</option>
+                <option value="PHC">PHC</option>
+                <option value="CHC">CHC</option>
+                <option value="Hospital" data-i18n="mapTypeHospital">Hospital</option>
+                <option value="District Hospital" data-i18n="mapTypeDistrict">District Hospital</option>
+            </select>
+            <select id="districtSelectFull" class="compare-select"></select>
+            <select id="mandalSelectFull" class="compare-select" disabled></select>
+            <select id="villageSelectFull" class="compare-select" disabled></select>
+            <input id="facilitySearchInputFull" type="search" class="compare-select" data-i18n-placeholder="mapSearchPlaceholder" placeholder="🔍 Search facilities...">
+        </div>
+        <div id="fullScreenMap" style="flex: 1; width: 100%; min-height: 400px;"></div>
+    </div>
+
+    <!-- 7. Guided Slide-by-Slide Overlay -->
+    <div id="guidedModeOverlay" class="guided-mode-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="guidedTitle">
+        <div class="guided-content-wrapper">
+            <div class="guided-header">
+                <div class="guided-header-left">
+                    <span id="guidedProgressText" class="guided-progress-text">Step 1 of 6</span>
+                    <h2 id="guidedTitle" tabindex="-1" style="margin: 2px 0 0;">Scheme Details</h2>
+                </div>
+                <div class="guided-header-right">
+                    <div id="guidedFavoriteContainer"></div>
+                    <button type="button" class="dialog-close-btn" data-action="guided-close" aria-label="Close">✕</button>
                 </div>
             </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                <div style="flex: 1 1 45%;">
-                    <label for="mandalSelectFull" style="font-size: 0.85rem; font-weight: 600; color: var(--ink);" data-i18n="mapMandal">మండలం:</label>
-                    <select id="mandalSelectFull" class="map-select" style="width:100%; border-radius: 8px;" disabled><option value="">-- ఎంచుకోండి --</option></select>
-                </div>
-                <div style="flex: 1 1 45%;">
-                    <label for="villageSelectFull" style="font-size: 0.85rem; font-weight: 600; color: var(--ink);" data-i18n="mapVillage">గ్రామం:</label>
-                    <select id="villageSelectFull" class="map-select" style="width:100%; border-radius: 8px;" disabled><option value="">-- ఎంచుకోండి --</option></select>
-                </div>
+            <div id="guidedStepsPills" class="guided-steps-pills"></div>
+            <div id="guidedBody" class="guided-body"></div>
+            <div class="guided-footer">
+                <button type="button" id="guidedPrevBtn" class="secondary-btn" data-action="guided-prev">← Previous</button>
+                <button type="button" id="guidedNextBtn" class="primary-btn" data-action="guided-next">Next →</button>
             </div>
-            <div id="searchResultsFull" style="margin-top: 12px; font-weight: bold; color: var(--primary); text-align: center;"></div>
         </div>
     </div>
-</div>
 
-<!-- Scripts Loading -->
-<script src="{{ url_for('static', filename='leaflet/leaflet.js') }}"></script>
-<script src="{{ url_for('static', filename='i18n.js') }}"></script>
-<script src="{{ url_for('static', filename='enhanced-features.js') }}"></script>
+    <!-- 8. In-App Official Portal Overlay -->
+    <div id="inAppPortalOverlay" class="fullscreen-map-overlay" style="display: none;"></div>
 
-<script nonce="{{ csp_nonce }}">
-    const schemesCatalog = {{ schemes|tojson }};
-    window.schemesCatalog = schemesCatalog;
-    const schemeNames = {{ scheme_names|tojson }};
-    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-    const iconMap = {
-        hospital: '🏥',
-        ambulance: '🚑',
-        'mobile-clinic': '🩺',
-        shield: '🛡',
-        clinic: '➕',
-        'phone-doctor': '📱',
-        'mother-child': '🤱',
-        pregnancy: '🤰',
-        vaccine: '💉',
-        child: '🧒',
-        kidney: '🧬',
-        nutrition: '🥣'
-    };
+    <!-- 9. PWA Install Guide Modal -->
+    <dialog id="installGuideModal" class="app-dialog" aria-label="Install SmartGovAI App">
+        <div class="dialog-header">
+            <h2 data-i18n="installGuideTitle">📲 Install SmartGovAI App</h2>
+            <button type="button" id="closeInstallGuideBtn" class="dialog-close-btn" aria-label="Close">✕</button>
+        </div>
+        <div class="dialog-body">
+            <p data-i18n="installGuideAndroid">On Android / Chrome: Open the browser menu (⋮) and choose <strong>Install app / Add to Home Screen</strong>.</p>
+            <p data-i18n="installGuideIos">On iPhone / Safari: Tap the Share icon and choose <strong>Add to Home Screen</strong>.</p>
+        </div>
+    </dialog>
 
-    let activeFilter = 'all';
-    let currentRequestId = null;
-    let currentSchemeName = null;
-    let currentSchemeData = null;
-    let deferredInstallPrompt = null;
+    <!-- Core Scripts -->
+    <script src="{{ url_for('static', filename='assets/leaflet/leaflet.js') }}"></script>
+    <script src="{{ url_for('static', filename='i18n.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/audio-controller.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/scheme-nlp-search.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/portal-overlay.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/offline-sync.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/scheme-chatbot.js') }}"></script>
+    <script src="{{ url_for('static', filename='enhanced-features.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/recharts-dashboard.bundle.js') }}"></script>
 
-    let lastQuery = '';
-    let lastFilter = null;
-    let lastLang = null;
+    <!-- Main Flask Client Orchestrator (CSP-Strict Nonce) -->
+    <script nonce="{{ csp_nonce }}">
+        window.schemesCatalog = {{ schemes | tojson }};
+        window.currentSchemeName = null;
+        window.currentRequestId = null;
 
-    async function renderSchemeCards(force = false) {
-        const rawQuery = document.getElementById('searchInput').value.trim();
-        const query = rawQuery.toLowerCase();
-        const currentLang = window.getLang ? window.getLang() : 'te';
-        const isEn = currentLang === 'en';
+        let lastFilter = null;
+        let currentFilter = 'all';
+        let activeNeedQuery = '';
+        let deferredInstallPrompt = null;
 
-        if (!force && query === lastQuery && activeFilter === lastFilter && currentLang === lastLang) {
-            return;
-        }
-        lastQuery = query;
-        lastFilter = activeFilter;
-        lastLang = currentLang;
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
-        const grid = document.getElementById('schemeGrid');
-        if (!grid) return;
-        
-        if (!window.SmartGovSearch) return; // Wait until loaded
+        // Single guarded JSON fetch helper used across main portal requests
+        async function safeFetch(url, options = {}) {
+            const opts = { ...options };
+            const headers = { ...(opts.headers || {}) };
+            if (csrfToken && opts.method && opts.method.toUpperCase() !== 'GET') {
+                headers['X-CSRFToken'] = csrfToken;
+            }
+            opts.headers = headers;
 
-        const matches = window.SmartGovSearch.searchSchemes({
-            query: query,
-            filter: activeFilter
-        }, schemesCatalog);
-
-        if (!matches.length && query.length > 2) {
-            const aiLoadingMsg = isEn ? '✨ AI Semantic Search...' : '✨ AI శోధన జరుగుతోంది...';
-            grid.innerHTML = `<div class="loading" style="grid-column: 1/-1; text-align: center;">${aiLoadingMsg}</div>`;
+            const response = await fetch(url, opts);
+            let data = null;
             try {
-                const res = await fetch(`/api/semantic-search?q=${encodeURIComponent(query)}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.results && data.results.length > 0) {
-                        // Filter out schemes that don't exist in our catalog (or mismatch due to category filters)
-                        const matchedNames = data.results.map(r => r.scheme_name).filter(name => {
-                            if (!schemesCatalog[name]) return false;
-                            if (activeFilter && activeFilter !== 'all') {
-                                return schemesCatalog[name].level === activeFilter;
-                            }
-                            return true;
-                        });
-                        
-                        if (matchedNames.length > 0) {
-                            const aiHeaderMsg = isEn ? '✨ AI Suggested Matches' : '✨ AI సూచించిన పథకాలు';
-                            grid.innerHTML = `<div style="grid-column: 1 / -1; font-size: 0.95rem; color: var(--green); margin-bottom: 10px; font-weight: bold;">${aiHeaderMsg}</div>` + matchedNames.map(name => {
-                                const s = schemesCatalog[name] || {};
-                                const isFavorite = window.SmartGovUX ? window.SmartGovUX.isFavorite(name) : false;
-                                return window.SmartGovSearch.renderSchemeCardHTML(name, s, isEn, isFavorite);
-                            }).join('');
-                            return;
-                        }
-                    }
+                data = await response.json();
+            } catch (parseErr) {
+                data = null;
+            }
+            if (!response.ok) {
+                const msg = (data && (data.error || data.message)) || `HTTP ${response.status}`;
+                throw new Error(msg);
+            }
+            return data;
+        }
+
+        const iconMap = {
+            hospital: '🏥',
+            ambulance: '🚑',
+            'mobile-clinic': '🩺',
+            shield: '🛡️',
+            clinic: '➕',
+            'phone-doctor': '📱',
+            'mother-child': '🤱',
+            pregnancy: '🤰',
+            vaccine: '💉',
+            child: '🧒',
+            kidney: '🧬',
+            nutrition: '🥣'
+        };
+
+        function getFilteredSchemeKeys() {
+            const catalog = window.schemesCatalog || {};
+            const searchEl = document.getElementById('searchInput');
+            const rawQuery = (searchEl?.value || '').trim();
+            const effectiveQuery = rawQuery || activeNeedQuery;
+
+            let favList = [];
+            if (currentFilter === 'favorites') {
+                try {
+                    favList = JSON.parse(localStorage.getItem('app_favorites') || '[]');
+                } catch (e) {
+                    favList = [];
                 }
+            }
+
+            if (effectiveQuery && window.SmartGovVectorSearch && typeof window.SmartGovVectorSearch.search === 'function') {
+                const vectorResponse = window.SmartGovVectorSearch.search(effectiveQuery, catalog);
+                const vectorResults = Array.isArray(vectorResponse) ? vectorResponse : (vectorResponse?.results || []);
+                return vectorResults
+                    .map(r => r.scheme_name || r.name)
+                    .filter(name => {
+                        const data = catalog[name];
+                        if (!data) return false;
+                        if (currentFilter === 'ap') return data.level === 'Andhra Pradesh';
+                        if (currentFilter === 'national') return data.level === 'National';
+                        if (currentFilter === 'favorites') return favList.includes(name);
+                        return true;
+                    });
+            }
+
+            return Object.keys(catalog).filter(name => {
+                const data = catalog[name];
+                if (currentFilter === 'ap') return data.level === 'Andhra Pradesh';
+                if (currentFilter === 'national') return data.level === 'National';
+                if (currentFilter === 'favorites') return favList.includes(name);
+                return true;
+            });
+        }
+
+        window.announceSearchResults = function (query, count, topSchemeName) {
+            const statusEl = document.getElementById('searchFeedbackStatus');
+            const dotEl = document.getElementById('searchFeedbackDot');
+            const lang = window.getLang ? window.getLang() : 'en';
+            const displayTop = topSchemeName && window.getLocalizedSchemeName ? window.getLocalizedSchemeName(topSchemeName, lang) : topSchemeName;
+            if (!statusEl) return;
+            if (!query) {
+                statusEl.textContent = window.t ? window.t('searchFeedbackDefault') : 'Type a scheme name or medical condition — results update instantly';
+                if (dotEl) dotEl.className = 'search-feedback-dot idle';
+                return;
+            }
+            if (count === 0) {
+                if (lang === 'te') statusEl.textContent = `"${query}" కు సరిపోయే పథకాలు లేవు.`;
+                else if (lang === 'hi') statusEl.textContent = `"${query}" के लिए कोई योजना नहीं मिली।`;
+                else statusEl.textContent = `No matching schemes for "${query}".`;
+                if (dotEl) dotEl.className = 'search-feedback-dot empty';
+            } else {
+                if (lang === 'te') statusEl.textContent = `${count} పథకాలు కనుగొనబడ్డాయి${displayTop ? ` • మొదటి పథకం: ${displayTop}` : ''}`;
+                else if (lang === 'hi') statusEl.textContent = `${count} योजनाएं मिलीं${displayTop ? ` • शीर्ष मिलान: ${displayTop}` : ''}`;
+                else statusEl.textContent = `Found ${count} schemes${displayTop ? ` • Top match: ${displayTop}` : ''}`;
+                if (dotEl) dotEl.className = 'search-feedback-dot active';
+            }
+        };
+
+        function getBenefitSnippetForLang(data, lang) {
+            if (!data) return '';
+            if (lang === 'en') return data.benefit_amount || data.english_description || data.simplified?.benefits || '';
+            if (lang === 'hi') return data.benefit_amount_hi || data.hindi_description || data.hindi?.benefits || '';
+            return data.benefit_amount_te || data.telugu_description || data.telugu?.benefits || '';
+        }
+
+        function renderSchemeCards(forceRefresh = false) {
+            const grid = document.getElementById('schemeGrid');
+            if (!grid) return;
+
+            const lang = window.getLang ? window.getLang() : 'en';
+            const keys = getFilteredSchemeKeys();
+            let favs = [];
+            try {
+                favs = JSON.parse(localStorage.getItem('app_favorites') || '[]');
             } catch (e) {
-                console.error("Semantic search failed", e);
+                favs = [];
+            }
+
+            if (!forceRefresh && lastFilter === currentFilter && grid.dataset.rendered === 'true' && !(document.getElementById('searchInput')?.value || activeNeedQuery)) {
+                return;
+            }
+            lastFilter = currentFilter;
+            grid.dataset.rendered = 'true';
+
+            const countBadge = document.getElementById('gridCountBadge');
+            if (countBadge) {
+                if (lang === 'te') countBadge.textContent = `${keys.length} పథకాలు`;
+                else if (lang === 'hi') countBadge.textContent = `${keys.length} योजनाएं`;
+                else countBadge.textContent = `${keys.length} Schemes`;
+            }
+
+            if (keys.length === 0) {
+                grid.innerHTML = `<div class="empty-state grid-empty-msg">${window.escapeHtml(window.t ? window.t('emptyResultsMsg') : 'No matching schemes found.')}</div>`;
+                return;
+            }
+
+            grid.innerHTML = keys.map(name => {
+                const data = window.schemesCatalog[name] || {};
+                const isAp = data.level === 'Andhra Pradesh';
+                const levelLabel = window.SmartGovI18n ? window.SmartGovI18n.translateLevel(data.level, lang) : (data.level || '');
+                const categoryLabel = window.SmartGovI18n ? window.SmartGovI18n.translateCategory(data.category, lang) : (data.category || '');
+                const primaryTitle = window.SmartGovI18n ? window.SmartGovI18n.getLocalizedSchemeName(data.name || name, lang) : name;
+                const secondaryTitle = categoryLabel;
+                const benefitText = getBenefitSnippetForLang(data, lang);
+                const icon = iconMap[data.icon] || '🏥';
+                const isFav = favs.includes(name);
+
+                return `
+                    <article class="scheme-card" data-scheme="${window.escapeHtml(name)}" tabindex="0" role="button">
+                        <div class="scheme-card-header">
+                            <span class="scheme-badges">
+                                <span aria-hidden="true">${icon}</span>
+                                <span class="level-badge ${isAp ? 'level-ap' : 'level-national'}">${window.escapeHtml(levelLabel)}</span>
+                            </span>
+                            <button type="button" class="favorite-btn ${isFav ? 'active' : ''}" data-scheme="${window.escapeHtml(name)}" aria-label="Favorite">${isFav ? '★' : '☆'}</button>
+                        </div>
+                        <div class="scheme-card-body">
+                            <h2 class="scheme-card-title">${window.escapeHtml(primaryTitle)}</h2>
+                            <p class="scheme-card-subtitle">${window.escapeHtml(secondaryTitle)}</p>
+                            <span class="category-badge">${window.escapeHtml(categoryLabel)}</span>
+                            ${benefitText ? `<p class="scheme-card-highlight">💊 ${window.escapeHtml(String(benefitText).slice(0, 95))}</p>` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            const queryVal = (document.getElementById('searchInput')?.value || activeNeedQuery).trim();
+            window.announceSearchResults(queryVal, keys.length, keys[0] || '');
+        }
+        window.renderSchemeCards = renderSchemeCards;
+
+        function scrollResultPanelIntoView() {
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const resultAreaEl = document.getElementById('resultArea');
+            if (resultAreaEl) {
+                document.getElementById('resultArea').scrollIntoView({
+                    behavior: reduced ? 'auto' : 'smooth',
+                    block: 'start'
+                });
             }
         }
 
-        if (!matches.length) {
-            const emptyTitle = window.t ? window.t('emptyResultsTitle') : 'ఫలితాలు లేవు';
-            const emptyMsg = window.t ? window.t('emptyResultsMsg') : 'మరో పదంతో వెతకండి.';
-            grid.innerHTML = `<div class="empty-state"><strong>${emptyTitle}</strong><span>${emptyMsg}</span></div>`;
-            return;
-        }
+        function displayResult(data, skipScroll = false) {
+            if (!data) return;
+            const area = document.getElementById('resultArea');
+            if (!area) return;
 
-        grid.innerHTML = matches.map(name => {
-            const data = schemesCatalog[name] || {};
-            const isFavorite = window.SmartGovUX ? window.SmartGovUX.isFavorite(name) : false;
-            return window.SmartGovSearch.renderSchemeCardHTML(name, data, isEn, isFavorite);
-        }).join('');
-    }
+            area.classList.remove('hidden');
+            const lang = window.getLang ? window.getLang() : 'en';
+            const schemeName = data.scheme_name || window.currentSchemeName || '';
+            window.currentSchemeName = schemeName;
+            window.currentRequestId = data.request_id || null;
 
-    function showLoading(message) {
-        const loadingMsg = message || (window.t ? window.t('loadingDetails') : 'వివరాలు తెస్తున్నాం...');
-        const resultArea = document.getElementById('resultArea');
-        resultArea.innerHTML = `<div class="loading">${window.escapeHtml(loadingMsg)}</div>`;
-        resultArea.classList.add('active');
-        document.getElementById('modalBackdrop').classList.add('active');
-        document.body.style.overflow = 'hidden';
-    }
+            const catalogEntry = window.schemesCatalog?.[schemeName] || {};
+            const merged = { ...catalogEntry, ...data };
 
-    function showError(message) {
-        const resultArea = document.getElementById('resultArea');
-        resultArea.innerHTML = `
-            <div class="result-head" style="position:relative;">
-                <button class="close-modal-btn" data-action="close-modal" style="position:absolute; top:12px; right:12px; background:rgba(0,0,0,0.1); border:none; color:white; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.2rem; display:flex; align-items:center; justify-content:center;">✕</button>
-                <h2>⚠️ Error</h2>
-            </div>
-            <div class="result-inner">
-                <p class="error" style="color:var(--error);">${window.escapeHtml(message)}</p>
-            </div>
-        `;
-        resultArea.classList.add('active');
-        document.getElementById('modalBackdrop').classList.add('active');
-        document.body.style.overflow = 'hidden';
-    }
+            const titleEl = document.getElementById('resTitle');
+            const subEl = document.getElementById('resSubTitle');
+            const badgesEl = document.getElementById('resultBadges');
+            const eligEl = document.getElementById('resElig');
+            const benEl = document.getElementById('resBenefits');
+            const docEl = document.getElementById('resDocs');
+            const stepsEl = document.getElementById('resSteps');
 
+            const primaryTitle = lang === 'en'
+                ? schemeName
+                : (lang === 'hi' ? (merged.hindi_name || schemeName) : (merged.telugu_name || schemeName));
+            const categoryLabel = window.SmartGovI18n ? window.SmartGovI18n.translateCategory(merged.category, lang) : (merged.category || '');
+            const levelLabel = window.SmartGovI18n ? window.SmartGovI18n.translateLevel(merged.level, lang) : (merged.level || 'Government Scheme');
+            const secondaryTitle = categoryLabel;
 
+            if (titleEl) titleEl.textContent = primaryTitle;
+            if (subEl) subEl.textContent = secondaryTitle !== primaryTitle ? secondaryTitle : '';
+            if (badgesEl) {
+                const aiBadge = lang === 'te' ? '✨ AI-సరళీకృతం' : (lang === 'hi' ? '✨ AI-सरलीकृत' : '✨ AI-Simplified');
+                const badgeText = merged.is_ai_generated ? aiBadge : `🏛️ ${levelLabel}`;
+                badgesEl.innerHTML = `<span class="level-badge ${merged.level === 'Andhra Pradesh' ? 'level-ap' : 'level-national'}">${window.escapeHtml(badgeText)}</span>`;
+            }
 
-    function resultCard(title, text) {
-        if (!text || text.trim() === '' || text.includes('No description provided') || text.includes('దయచేసి అధికారిక')) return '';
-        
-        return `
-            <details class="info-card" open style="margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #fafafa; cursor: pointer;">
-                <summary style="font-weight: 700; color: var(--green-dark); font-size: 1.05rem;">
-                    ${window.escapeHtml(title)}
-                </summary>
-                <div style="margin-top: 8px; color: var(--ink); font-size: 0.95rem; line-height: 1.5;">
-                    ${window.escapeHtml(text)}
-                </div>
-            </details>
-        `;
-    }
+            let activeBlock;
+            if (lang === 'en') activeBlock = merged.simplified || {};
+            else if (lang === 'hi') activeBlock = merged.hindi || merged.simplified || {};
+            else activeBlock = merged.telugu || merged.simplified || {};
 
-    function displayResult(data) {
-        document.getElementById('resultArea').classList.add('active');
-        document.getElementById('modalBackdrop').classList.add('active');
-        document.body.style.overflow = 'hidden';
-        if (data.error) {
-            showError(data.error);
-            return;
-        }
+            if (eligEl) eligEl.textContent = activeBlock.eligibility || '';
+            if (benEl) benEl.textContent = activeBlock.benefits || '';
+            if (docEl) docEl.textContent = activeBlock.documents || '';
+            if (stepsEl) stepsEl.textContent = activeBlock.steps || '';
 
-        currentRequestId = data.request_id;
-        currentSchemeName = data.scheme_name;
-        currentSchemeData = data;
-        window.currentRequestId = data.request_id;
-        window.currentSchemeName = data.scheme_name;
-        const scheme = schemesCatalog[data.scheme_name] || {};
+            const pdfLink = document.getElementById('downloadPdfLink');
+            if (pdfLink && schemeName) {
+                pdfLink.href = `/api/download-scheme-pdf?scheme_name=${encodeURIComponent(schemeName)}&lang=${lang}`;
+            }
 
-        const currentLang = window.getLang ? window.getLang() : 'te';
-        const isEn = currentLang === 'en';
+            const portalBtn = document.getElementById('openPortalBtn');
+            const targetPortalUrl = merged.official_website || merged.source_url || 'https://drntrvaidyaseva.ap.gov.in/';
+            if (portalBtn) {
+                portalBtn.dataset.portalUrl = targetPortalUrl;
+                portalBtn.dataset.portalTitle = primaryTitle;
+            }
 
-        const levelLabel = window.SmartGovI18n ? window.SmartGovI18n.translateLevel(data.level) : (data.level || '');
-        const categoryLabel = window.SmartGovI18n ? window.SmartGovI18n.translateCategory(data.category) : (data.category || '');
-        const mainTitle = isEn ? (data.scheme_name || '') : (scheme.telugu_name || data.scheme_name || '');
-        const subTitle = isEn ? (categoryLabel || '') : (data.scheme_name || '');
+            const richMount = document.getElementById('richSchemeDetailsMount');
+            if (richMount && window.SmartGovEnhanced?.buildRichSchemeDetails) {
+                richMount.innerHTML = window.SmartGovEnhanced.buildRichSchemeDetails(merged);
+            }
 
-        const audioTitle = window.t ? window.t('audioTitle') : (isEn ? '🎙️ Audio Guide' : '🎙️ ఆడియో గైడ్');
-        const listenBtnLabel = window.t ? window.t('speakPageBtn') : (isEn ? '🔊 Listen' : '🔊 వినండి (Listen)');
-        const pauseBtnLabel = isEn ? '⏸ Pause' : '⏸ పాజ్ చేయండి';
-        const resumeBtnLabel = isEn ? '▶ Resume' : '▶ మళ్ళీ ప్రారంభించండి';
-        const stopBtnLabel = isEn ? '⏹ Stop' : '⏹ ఆపండి';
+            const interactiveMount = document.getElementById('interactiveToolsMount');
+            if (interactiveMount && window.SmartGovEnhanced) {
+                interactiveMount.innerHTML = [
+                    window.SmartGovEnhanced.buildEligibilityChecker ? window.SmartGovEnhanced.buildEligibilityChecker(merged) : '',
+                    window.SmartGovEnhanced.buildDocumentChecklist ? window.SmartGovEnhanced.buildDocumentChecklist(merged) : '',
+                    window.SmartGovEnhanced.buildTrustInfo ? window.SmartGovEnhanced.buildTrustInfo(merged) : '',
+                    window.SmartGovEnhanced.buildPrivacyWarning ? window.SmartGovEnhanced.buildPrivacyWarning() : ''
+                ].join('');
+            }
 
-        const audioHtml = `<div class="audio-wrap unified-audio-controls">
-            <strong>${audioTitle}</strong>
-            <div id="audioControls" style="display: flex; gap: 8px; margin-top: 8px;">
-                <button type="button" id="btnAudioPlay" class="primary-btn audio-control-btn" style="flex:1; padding: 12px; font-size: 16px;">${listenBtnLabel}</button>
-                <button type="button" id="btnAudioPause" class="secondary-btn audio-control-btn" style="flex:1; padding: 12px; font-size: 16px; display: none; background:#e0e0e0; color:#333;">${pauseBtnLabel}</button>
-                <button type="button" id="btnAudioResume" class="primary-btn audio-control-btn" style="flex:1; padding: 12px; font-size: 16px; display: none;">${resumeBtnLabel}</button>
-                <button type="button" id="btnAudioStop" class="danger-btn audio-control-btn" style="flex:1; padding: 12px; font-size: 16px; display: none; background:var(--red); color:#fff; border:none; border-radius:4px;">${stopBtnLabel}</button>
-            </div>
-            <div id="audioStatus" style="margin-top: 8px; font-size: 0.9rem; color: var(--gray);"></div>
-        </div>`;
-
-
-        const sourceLabel = window.t ? window.t('sourceLabel') : 'మూలం:';
-        const officialSource = window.t ? window.t('officialSource') : 'అధికారిక మూలం';
-        const uploadedSource = window.t ? window.t('uploadedSource') : 'అప్‌లోడ్ చేసిన పత్రం';
-
-        const sourceHtml = data.source_url
-            ? `<a class="source-link" href="${window.escapeHtml(data.source_url)}" target="_blank" rel="noopener noreferrer">🌐 ${window.escapeHtml(data.source_name || officialSource)}</a>`
-            : `<span>📄 ${window.escapeHtml(data.source_name || uploadedSource)}</span>`;
-
-        const aiBadge = data.is_ai_generated ? `<span class="ai-badge" style="background:#e8f0fe; color:#1a73e8; padding:2px 8px; border-radius:12px; font-size:0.8rem; margin-left:8px; display:inline-block; vertical-align:middle;" title="This information is generated by AI from the uploaded document">✨ AI-Generated</span>` : '';
-        const aiDisclaimer = data.is_ai_generated ? `<div class="privacy-warning" style="background:#fff3cd; color:#856404; border:1px solid #ffeeba; margin-top:10px;">⚠️ ఈ సమాచారం AI ద్వారా పత్రం నుండి తీసుకోబడింది. ఇది అధికారిక ప్రభుత్వ ప్రకటన కాదు. (AI-generated explanation, not an official government statement)</div>` : '';
-
-        const eligibilityChecker = SmartGovEnhanced.buildEligibilityChecker(scheme);
-        const documentChecklist = SmartGovEnhanced.buildDocumentChecklist(scheme);
-        const trustInfo = SmartGovEnhanced.buildTrustInfo(scheme);
-        const privacyWarning = SmartGovEnhanced.buildPrivacyWarning();
-
-        if (window.SmartGovUX) {
-            window.SmartGovUX.addRecent(data.scheme_name);
-        }
-
-        const eligContent = isEn ? (data.simplified?.eligibility || '') : (data.telugu?.eligibility || '');
-        const benContent = isEn ? (data.simplified?.benefits || '') : (data.telugu?.benefits || '');
-        const docContent = isEn ? (data.simplified?.documents || '') : (data.telugu?.documents || '');
-        const stepContent = isEn ? (data.simplified?.steps || '') : (data.telugu?.steps || '');
-
-        const eligTitle = window.t ? window.t('eligibilityTitle') : 'అర్హత';
-        const benTitle = window.t ? window.t('benefitsTitle') : 'ప్రయోజనాలు';
-        const docTitle = window.t ? window.t('documentsTitle') : 'కావలసిన పత్రాలు';
-        const stepTitle = window.t ? window.t('stepsTitle') : 'దరఖాస్తు విధానం';
-
-        document.getElementById('resultArea').innerHTML = `
-            <div class="result-head" style="position:relative; padding-right:50px;">
-                <button class="close-modal-btn" data-action="close-modal" style="position:absolute; top:12px; right:12px; background:rgba(0,0,0,0.2); border:none; color:white; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.2rem; display:flex; align-items:center; justify-content:center; transition:background 0.2s;">✕</button>
-                <h2 style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">${window.escapeHtml(mainTitle)} ${aiBadge}</h2>
-                ${subTitle ? `<p style="font-size:0.95rem;color:var(--muted);">${window.escapeHtml(subTitle)}</p>` : ''}
-                <p>${window.escapeHtml(levelLabel)} • ${window.escapeHtml(categoryLabel)}</p>
-            </div>
-            <div class="result-inner">
-                ${trustInfo}
-                ${privacyWarning}
-                ${aiDisclaimer}
-                <div class="info-list">
-                    ${resultCard(eligTitle, eligContent)}
-                    ${resultCard(benTitle, benContent)}
-                    ${resultCard(docTitle, docContent)}
-                    ${resultCard(stepTitle, stepContent)}
-                </div>
-                ${eligibilityChecker}
-                ${documentChecklist}
-                <div class="result-actions">
-                    ${audioHtml}
-                    <div style="font-size:0.9rem;">📚 ${sourceLabel} ${sourceHtml}</div>
-                    <button type="button" class="primary-btn guided-mode-btn" style="width:100%;margin-bottom:10px;background:var(--saffron);color:#fff;" data-action="start-guided-mode">${window.t ? window.t('startGuidedModeBtn') : '👉 సులభంగా ఒక్కొక్కటిగా చూడండి'}</button>
-                    <button type="button" class="share-result-btn secondary-btn" style="width:100%;margin-bottom:10px;" data-scheme="${window.escapeHtml(data.scheme_name)}">${window.t ? window.t('shareResultBtn') : '📤 ఫలితాన్ని షేర్ చేయండి'}</button>
-                    <div class="action-buttons">
-                        <button class="action-btn whatsapp share-whatsapp-btn" type="button" data-scheme="${window.escapeHtml(data.scheme_name)}">📱 WhatsApp</button>
-                        <button class="action-btn share-sms-btn" type="button" data-scheme="${window.escapeHtml(data.scheme_name)}">📲 SMS</button>
-                    </div>
-                    <div class="action-buttons">
-                        <button class="action-btn print-checklist-btn" type="button" data-scheme="${window.escapeHtml(data.scheme_name)}">${window.t ? window.t('printChecklistBtn') : '🖨️ ముద్రణ'}</button>
-                        <button class="action-btn" type="button" data-action="print-qr-card" data-scheme="${window.escapeHtml(data.scheme_name)}" data-slug="${window.escapeHtml(scheme.slug || '')}">${window.t ? window.t('qrCardBtn') : '📄 QR కార్డు'}</button>
-                        <button class="action-btn report-issue-btn" type="button" data-scheme="${window.escapeHtml(data.scheme_name)}">${window.t ? window.t('reportIssueBtn') : '⚠️ సమస్య'}</button>
-                    </div>
-                    <div>
-                        <div class="feedback-row">
-                            <button class="feedback-btn good open-feedback-btn" type="button">${window.t ? window.t('feedbackGood') : '👍 ఇష్టమైనది'}</button>
-                            <button class="feedback-btn" type="button" data-rating="2">${window.t ? window.t('feedbackImprove') : '👎 మెరుగుపర్చండి'}</button>
-                        </div>
-                        <div id="resultFeedbackStatus" class="feedback-status"></div>
-                    </div>
-                    
-                    <button type="button" class="primary-btn close-modal-btn" data-action="close-modal" style="width:100%; margin-top:20px; padding:12px; background:var(--ink); color:white; font-size:1.05rem; border-radius:8px;">
-                        ${window.t ? window.t('closeBtn') : 'Close Details ✕'}
-                    </button>
-                </div>
-            </div>
-        `;
-
-        // We removed the inline event listeners for feedback-btn[data-rating] here.
-        // It is now handled in static/enhanced-features.js using event delegation.
-        restoreEligibilityAnswers();
-        restoreDocumentChecks();
-
-        document.getElementById('resultArea').scrollIntoView({
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-            block: 'start'
-        });
-    }
-
-    async function safeFetch(url, options) {
-        const response = await fetch(url, options);
-        let data;
-        const contentType = response.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-            data = await response.json();
-        } else {
-            const text = await response.text();
-            data = {
-                status: 'error',
-                error: response.ok
-                    ? 'Unexpected response format'
-                    : (window.t ? window.t('serverError') : 'సర్వర్ లోపం. దయచేసి మళ్ళీ ప్రయత్నించండి.'),
-                error_code: 'NON_JSON_RESPONSE'
-            };
-        }
-        if (!response.ok && !data.error) {
-            data.error = window.t ? window.t('serverError') : 'సర్వర్ లోపం. దయచేసి మళ్ళీ ప్రయత్నించండి.';
-        }
-        return data;
-    }
-
-    window.fetchScheme = async function fetchScheme(schemeName) {
-        showLoading();
-        try {
-            const data = await safeFetch("{{ url_for('simplify') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrfToken
-                },
-                body: JSON.stringify({ scheme_name: schemeName })
+            ['resultWaBtn', 'resultSmsBtn', 'resultQrBtn', 'resultPrintChecklistBtn', 'resultReportBtn'].forEach(btnId => {
+                const el = document.getElementById(btnId);
+                if (el) el.dataset.scheme = schemeName;
             });
-            displayResult(data);
-        } catch (error) {
-            const offlineData = window.SmartGovEnhanced?.loadOfflineData();
-            const cachedScheme = offlineData?.schemes_list?.[schemeName];
-            if (cachedScheme) {
-                displayResult({
-                    request_id: null,
-                    scheme_name: schemeName,
-                    level: 'Cached copy',
-                    category: cachedScheme.category || '',
-                    source_name: 'Cached SmartGovAI data',
-                    source_url: '',
-                    simplified: cachedScheme.simplified,
-                    telugu: cachedScheme.telugu,
-                    voice_url: cachedScheme.voice_url
+            const qrBtn = document.getElementById('resultQrBtn');
+            if (qrBtn) qrBtn.dataset.slug = merged.slug || '';
+
+            const fbStatus = document.getElementById('resultFeedbackStatus');
+            if (fbStatus) fbStatus.textContent = '';
+
+            if (window.SmartGovUX?.addRecent && schemeName && catalogEntry && Object.keys(catalogEntry).length > 0) {
+                window.SmartGovUX.addRecent(schemeName);
+            }
+
+            if (!skipScroll) {
+                scrollResultPanelIntoView();
+            }
+        }
+        window.displayResult = displayResult;
+
+        async function fetchScheme(schemeName) {
+            if (!schemeName) return;
+            window.currentSchemeName = schemeName;
+
+            if (!navigator.onLine) {
+                const cachedPayload = window.SmartGovEnhanced?.loadOfflineData();
+                const offlineItem = cachedPayload?.schemes_list?.[schemeName];
+                if (offlineItem) {
+                    displayResult({
+                        ...offlineItem,
+                        scheme_name: schemeName,
+                        source_name: 'Cached SmartGovAI data'
+                    });
+                    return;
+                }
+            }
+
+            try {
+                const payload = await safeFetch("{{ url_for('simplify') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ scheme_name: schemeName })
+                });
+                displayResult(payload);
+            } catch (err) {
+                const fallbackItem = window.schemesCatalog?.[schemeName];
+                if (fallbackItem) {
+                    displayResult({ ...fallbackItem, scheme_name: schemeName, source_name: 'Cached SmartGovAI data' });
+                } else if (window.showToast) {
+                    window.showToast(err.message || 'Unable to load scheme details', 'error');
+                }
+            }
+        }
+        window.fetchScheme = fetchScheme;
+
+        function bestVoiceMatch(spokenText) {
+            const text = String(spokenText || '').trim().toLowerCase();
+            if (!text) return null;
+            const catalog = window.schemesCatalog || {};
+            if (window.SmartGovVectorSearch && typeof window.SmartGovVectorSearch.search === 'function') {
+                const resp = window.SmartGovVectorSearch.search(text, catalog);
+                const hits = Array.isArray(resp) ? resp : (resp?.results || []);
+                if (hits && hits.length > 0) {
+                    return hits[0].scheme_name || hits[0].name;
+                }
+            }
+            return Object.keys(catalog).find(name => {
+                const item = catalog[name];
+                return name.toLowerCase().includes(text)
+                    || String(item.telugu_name || '').toLowerCase().includes(text)
+                    || String(item.hindi_name || '').toLowerCase().includes(text);
+            }) || null;
+        }
+
+        function setupVoice() {
+            const voiceBtn = document.getElementById('voiceBtn');
+            const voiceStatus = document.getElementById('voiceStatus');
+            const searchInput = document.getElementById('searchInput');
+            if (!voiceBtn || !voiceStatus) return;
+
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                voiceBtn.addEventListener('click', () => {
+                    voiceStatus.textContent = window.t ? window.t('voiceNotSupported') : 'Voice search is not supported in this browser.';
                 });
                 return;
             }
-            showError(window.t ? window.t('networkError', { error: error.message }) : `నెట్ వర్క్ లోపం: ${error.message}`);
-        }
-    }
 
-    async function sendFeedback(rating) {
-        if (!currentRequestId) return;
-        const status = document.getElementById('resultFeedbackStatus');
-        status.textContent = window.t ? window.t('feedbackSaving') : 'సేవ్ చేస్తున్నాం...';
-        try {
-            const data = await safeFetch("{{ url_for('feedback') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrfToken
-                },
-                body: JSON.stringify({ request_id: currentRequestId, rating: Number(rating) })
-            });
-            status.textContent = data.status === 'success' ? (window.t ? window.t('feedbackSuccess') : 'ధన్యవాదాలు. మీ స్పందన సేవ్ అయింది.') : (window.t ? window.t('feedbackError') : `లోపం: ${data.error}`);
-        } catch (error) {
-            status.textContent = window.t ? window.t('networkError', { error: error.message }) : `లోపం: ${error.message}`;
-        }
-    }
+            let recognition = null;
+            let listening = false;
 
-    function populateSchemeDropdown(lang) {
-        const select = document.getElementById('schemeSelect');
-        if (!select) return;
-        const currentVal = select.value;
-        const l = lang || (window.getLang ? window.getLang() : 'te');
-        const isEn = l === 'en';
-        const placeholder = window.t ? window.t('selectDropdownPlaceholder') : (isEn ? '-- Select Scheme --' : '-- ఎంచుకోండి --');
-
-        let html = `<option value="">${window.escapeHtml(placeholder)}</option>`;
-        schemeNames.slice().sort().forEach(scheme => {
-            const data = schemesCatalog[scheme] || {};
-            const label = isEn ? scheme : `${data.telugu_name || scheme} | ${scheme}`;
-            const selected = scheme === currentVal ? 'selected' : '';
-            html += `<option value="${window.escapeHtml(scheme)}" ${selected}>${window.escapeHtml(label)}</option>`;
-        });
-        select.innerHTML = html;
-    }
-
-    async function handleUpload() {
-        const file = document.getElementById('pdfUpload').files[0];
-        if (!file) {
-            showError(window.t ? window.t('selectPdfError') : 'దయచేసి PDF ఫైల్ ఎంచుకోండి.');
-            return;
-        }
-
-        const consentCheckbox = document.getElementById('pdfConsent');
-        if (!consentCheckbox || !consentCheckbox.checked) {
-            showError(window.t ? window.t('pdfConsent') : 'దయచేసి PDF అప్‌లోడ్ చేయడానికి ముందు గోప్యతా అంగీకారం చెక్‌బాక్స్ ను టిక్ చేయండి.');
-            return;
-        }
-
-        const resultArea = document.getElementById('resultArea');
-        const modalBackdrop = document.getElementById('modalBackdrop');
-        
-        const titleText = window.t ? window.t('pdfProcTitle') : "Understanding your document";
-        const descText = window.t ? window.t('pdfProcDesc') : "SmartGov AI is simplifying the information for you.";
-        
-        resultArea.innerHTML = `
-            <div class="pdf-processing-modal" style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding: 40px 20px; background: white; border-radius: 12px; height: 100%; min-height: 350px;">
-                <div class="doc-icon" style="font-size: 3rem; margin-bottom: 20px; animation: pulse 2s infinite;">📄 ✨</div>
-                <h3 style="margin-bottom: 10px; color: var(--green-dark);">${window.escapeHtml(titleText)}</h3>
-                <p style="margin-bottom: 25px; color: var(--gray);">${window.escapeHtml(descText)}</p>
-                <div class="loading-stage" id="pdfLoadingStage" style="font-weight: 600; color: var(--primary); margin-bottom: 15px; min-height: 24px;"></div>
-                <div class="progress-dots" style="display: flex; gap: 6px;">
-                    <span style="width:10px; height:10px; background:var(--primary); border-radius:50%; display:inline-block; animation: bounce 1.4s infinite ease-in-out both;"></span>
-                    <span style="width:10px; height:10px; background:var(--primary); border-radius:50%; display:inline-block; animation: bounce 1.4s infinite ease-in-out both; animation-delay: 0.16s;"></span>
-                    <span style="width:10px; height:10px; background:var(--primary); border-radius:50%; display:inline-block; animation: bounce 1.4s infinite ease-in-out both; animation-delay: 0.32s;"></span>
-                </div>
-            </div>
-            <style>
-                @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.8; } 100% { transform: scale(1); opacity: 1; } }
-                @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
-            </style>
-        `;
-        resultArea.classList.add('active');
-        if (modalBackdrop) modalBackdrop.classList.add('active');
-        document.body.style.overflow = 'hidden';
-
-        const stages = [
-            window.t ? window.t('pdfProcRead') : "Reading your document...",
-            window.t ? window.t('pdfProcExtract') : "Extracting key details...",
-            window.t ? window.t('pdfProcTranslate') : "Simplifying the language...",
-            window.t ? window.t('pdfProcAudio') : "Preparing your result..."
-        ];
-        
-        let stageIndex = 0;
-        const stageEl = resultArea.querySelector('#pdfLoadingStage');
-        if (stageEl && stages.length > 0) {
-            stageEl.textContent = stages[0];
-            stageIndex++;
-        }
-        
-        const progressInterval = setInterval(() => {
-            if (stageEl && stageIndex < stages.length) {
-                stageEl.style.opacity = 0;
-                setTimeout(() => {
-                    if (stageEl) {
-                        stageEl.textContent = stages[stageIndex];
-                        stageEl.style.transition = "opacity 0.3s";
-                        stageEl.style.opacity = 1;
-                        stageIndex++;
-                    }
-                }, 300);
-            }
-        }, 3500);
-
-        const formData = new FormData();
-        formData.append('document', file);
-        formData.append('consent', 'true');
-        try {
-            const data = await safeFetch("{{ url_for('simplify') }}", {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfToken
-                },
-                body: formData
-            });
-            clearInterval(progressInterval);
-            displayResult(data);
-        } catch (error) {
-            clearInterval(progressInterval);
-            showError(window.t ? window.t('networkError', { error: error.message }) : `PDF లోపం: ${error.message}`);
-        }
-    }
-
-    function bestVoiceMatch(spokenText) {
-        const spoken = String(spokenText || '').toLowerCase().trim();
-        if (!spoken) return null;
-
-        let bestName = null;
-        let bestScore = 0;
-        for (const name of schemeNames) {
-            const data = schemesCatalog[name] || {};
-            const words = [
-                name,
-                data.telugu_name,
-                data.category,
-                ...(data.keywords || [])
-            ].map(value => String(value || '').toLowerCase());
-
-            let score = 0;
-            for (const word of words) {
-                if (!word) continue;
-                if (spoken.includes(word) || word.includes(spoken)) score += 3;
-                const pieces = word.split(/\s+/).filter(Boolean);
-                for (const piece of pieces) {
-                    if (piece.length > 2 && spoken.includes(piece)) score += 1;
-                }
-            }
-
-            if (score > bestScore) {
-                bestScore = score;
-                bestName = name;
-            }
-        }
-        return bestScore > 0 ? bestName : null;
-    }
-
-    let recognition = null;
-    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-        const SpeechRecognition = window.webkitSpeechRecognition || window.SpeechRecognition;
-        recognition = new SpeechRecognition();
-        recognition.lang = window.getLang && window.getLang() === 'en' ? 'en-IN' : 'te-IN';
-        recognition.continuous = false;
-        recognition.interimResults = false;
-    }
-
-    function setupVoice() {
-        const voiceBtn = document.getElementById('voiceBtn');
-        const status = document.getElementById('voiceStatus');
-        if (!voiceBtn || !status) return;
-
-        function updateVoiceTooltips() {
-            const titleText = window.t ? window.t('voiceBtnTitle') : 'వాయిస్ ద్వారా వెతకండి';
-            const ariaText = window.t ? window.t('voiceBtnAria') : 'వాయిస్ ద్వారా వెతకండి';
-            voiceBtn.setAttribute('title', titleText);
-            voiceBtn.setAttribute('aria-label', ariaText);
-        }
-        updateVoiceTooltips();
-        window.addEventListener('languagechange', updateVoiceTooltips);
-
-        if (!recognition) {
             voiceBtn.addEventListener('click', () => {
-                status.textContent = window.t
-                    ? window.t('voiceNotSupported')
-                    : (window.getLang && window.getLang() === 'en'
-                        ? 'Voice search is not supported on this browser.'
-                        : 'ఈ బ్రౌజర్ వాయిస్ సెర్చ్‌కు మద్దతు ఇవ్వదు.');
-            });
-            return;
-        }
-
-        voiceBtn.addEventListener('click', async () => {
-            status.textContent = window.t ? window.t('voiceListening') : 'వింటున్నాం... మాట్లాడండి';
-            voiceBtn.disabled = true;
-            try {
-                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                    await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (listening && recognition) {
+                    recognition.stop();
+                    return;
                 }
-                recognition.lang = window.getLang && window.getLang() === 'en' ? 'en-IN' : 'te-IN';
-                recognition.start();
-            } catch (error) {
-                voiceBtn.disabled = false;
-                let errCode = 'unknown';
-                if (error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')) {
-                    errCode = 'not-allowed';
-                }
-                status.textContent = window.SmartGovI18n
-                    ? window.SmartGovI18n.getLocalizedMicError(errCode)
-                    : (window.getLang && window.getLang() === 'en'
-                        ? `Microphone error: ${errCode}`
-                        : `మైక్ లోపం: ${errCode}`);
-            }
-        });
+                const lang = window.getLang ? window.getLang() : 'en';
+                recognition = new SpeechRec();
+                recognition.lang = lang === 'te' ? 'te-IN' : (lang === 'hi' ? 'hi-IN' : 'en-IN');
+                recognition.interimResults = true;
+                recognition.continuous = false;
 
-        recognition.onresult = event => {
-            const spoken = event.results[0][0].transcript;
-            const match = bestVoiceMatch(spoken);
-            if (match) {
-                status.textContent = `${spoken} -> ${match}`;
-                fetchScheme(match);
-            } else {
-                status.textContent = `${spoken}`;
-            }
-        };
+                recognition.onstart = () => {
+                    listening = true;
+                    voiceBtn.classList.add('listening');
+                    voiceStatus.textContent = window.t ? window.t('voiceListening') : 'Listening...';
+                };
 
-        recognition.onerror = event => {
-            const errCode = (event && event.error) || 'unknown';
-            status.textContent = window.SmartGovI18n
-                ? window.SmartGovI18n.getLocalizedMicError(errCode)
-                : (window.getLang && window.getLang() === 'en'
-                    ? `Microphone error: ${errCode}`
-                    : `మైక్ లోపం: ${errCode}`);
-        };
-
-        recognition.onend = () => {
-            voiceBtn.disabled = false;
-        };
-    }
-
-    async function handleDropdown() {
-        const schemeName = document.getElementById('schemeSelect').value;
-        if (!schemeName) {
-            showError(window.t ? window.t('selectSchemeError') : 'దయచేసి పథకం ఎంచుకోండి.');
-            return;
-        }
-        await fetchScheme(schemeName);
-    }
-
-
-
-    function setupInstallPrompt() {
-        const installBtn = document.getElementById('installBtn');
-        window.addEventListener('beforeinstallprompt', event => {
-            event.preventDefault();
-            deferredInstallPrompt = event;
-            installBtn.hidden = false;
-        });
-
-        installBtn.addEventListener('click', async () => {
-            if (!deferredInstallPrompt) return;
-            deferredInstallPrompt.prompt();
-            await deferredInstallPrompt.userChoice;
-            deferredInstallPrompt = null;
-            installBtn.hidden = true;
-        });
-    }
-
-    function debounce(func, delay) {
-        let timeout;
-        return function(...args) {
-            clearTimeout(timeout);
-            timeout = setTimeout(() => func.apply(this, args), delay);
-        };
-    }
-
-    document.getElementById('searchInput').addEventListener('input', debounce(renderSchemeCards, 250));
-
-    document.getElementById('clearSearchBtn').addEventListener('click', () => {
-        document.getElementById('searchInput').value = '';
-        renderSchemeCards();
-        document.getElementById('voiceStatus').textContent = window.t ? window.t('voiceStatusDefault') : 'పథకం వెతకండి లేదా మైక్ నొక్కండి';
-    });
-
-    document.querySelectorAll('.filter-btn').forEach(button => {
-        button.addEventListener('click', () => {
-            activeFilter = button.dataset.filter;
-            document.querySelectorAll('.filter-btn').forEach(item => item.classList.remove('active'));
-            button.classList.add('active');
-            renderSchemeCards();
-        });
-    });
-
-    // Language switcher toggle handlers
-    document.getElementById('langTeBtn')?.addEventListener('click', () => {
-        if (window.setLang) window.setLang('te');
-    });
-
-    document.getElementById('langEnBtn')?.addEventListener('click', () => {
-        if (window.setLang) window.setLang('en');
-    });
-
-    // Global listener for language change events
-    window.addEventListener('languagechange', (event) => {
-        const lang = event.detail.lang;
-        populateSchemeDropdown(lang);
-        renderSchemeCards(true);
-        if (currentSchemeData) {
-            displayResult(currentSchemeData);
-        }
-        if (window.SmartGovUX?.renderFavoritesAndRecent) {
-            window.SmartGovUX.renderFavoritesAndRecent();
-        }
-    });
-
-        document.getElementById('dropdownBtn').addEventListener('click', handleDropdown);
-    document.getElementById('uploadBtn').addEventListener('click', handleUpload);
-    document.getElementById('schemeSelect').addEventListener('change', handleDropdown);
-
-    const pdfUpload = document.getElementById('pdfUpload');
-    const pdfConsent = document.getElementById('pdfConsent');
-    const uploadBtn = document.getElementById('uploadBtn');
-
-    function checkPdfConsent() {
-        if (pdfUpload.files.length > 0 && pdfConsent.checked) {
-            uploadBtn.disabled = false;
-            uploadBtn.style.opacity = '1';
-            uploadBtn.style.cursor = 'pointer';
-        } else {
-            uploadBtn.disabled = true;
-            uploadBtn.style.opacity = '0.5';
-            uploadBtn.style.cursor = 'not-allowed';
-        }
-    }
-
-    if(pdfUpload && pdfConsent) {
-        pdfUpload.addEventListener('change', checkPdfConsent);
-        pdfConsent.addEventListener('change', checkPdfConsent);
-        // initial state
-        checkPdfConsent();
-    }
-
-    document.getElementById('footerReportBtn').addEventListener('click', () => {
-        SmartGovEnhanced.openReportForm();
-    });
-
-    function updateOfflineStatus() {
-        const indicator = document.getElementById('offlineIndicator');
-        if (!navigator.onLine) {
-            if (indicator) indicator.style.display = 'block';
-        } else {
-            if (indicator) indicator.style.display = 'none';
-        }
-    }
-    window.addEventListener('online', updateOfflineStatus);
-    window.addEventListener('offline', updateOfflineStatus);
-    updateOfflineStatus();
-
-    function restoreEligibilityAnswers() {
-        if (!currentSchemeName) return;
-        document.querySelectorAll('.question-item').forEach((item, idx) => {
-            const saved = localStorage.getItem(`eligibility_${currentSchemeName}_q${idx}`) || localStorage.getItem(`eligibility_q${idx}`);
-            if (saved) {
-                const buttons = item.querySelectorAll('.yes-no-btn');
-                buttons.forEach(btn => {
-                    btn.classList.remove('yes', 'no');
-                    if ((saved === 'yes' && (btn.textContent.includes('అవును') || btn.textContent.includes('Yes'))) ||
-                        (saved === 'no' && (btn.textContent.includes('కాదు') || btn.textContent.includes('No')))) {
-                        btn.classList.add(saved);
+                recognition.onresult = (event) => {
+                    let transcript = '';
+                    let isFinal = false;
+                    for (let i = event.resultIndex; i < event.results.length; ++i) {
+                        transcript += event.results[i][0].transcript;
+                        if (event.results[i].isFinal) isFinal = true;
                     }
+                    const cleaned = transcript.trim();
+                    if (searchInput && cleaned) {
+                        searchInput.value = cleaned;
+                        renderSchemeCards(true);
+                    }
+                    if (isFinal && cleaned) {
+                        const match = bestVoiceMatch(cleaned);
+                        if (match) {
+                            fetchScheme(match);
+                        }
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    listening = false;
+                    voiceBtn.classList.remove('listening');
+                    voiceStatus.textContent = window.SmartGovI18n?.getLocalizedMicError
+                        ? window.SmartGovI18n.getLocalizedMicError(event.error)
+                        : 'Microphone error.';
+                };
+
+                recognition.onend = () => {
+                    listening = false;
+                    voiceBtn.classList.remove('listening');
+                };
+
+                try {
+                    recognition.start();
+                } catch (err) {
+                    voiceStatus.textContent = window.t ? window.t('voiceStartError') : 'Unable to start microphone.';
+                }
+            });
+        }
+
+        function setupInstallPrompt() {
+            const installBtn = document.getElementById('installBtn');
+            const guideModal = document.getElementById('installGuideModal');
+
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register("{{ url_for('static', filename='service-worker.js') }}").catch(() => {});
+            }
+
+            window.addEventListener('beforeinstallprompt', (event) => {
+                event.preventDefault();
+                deferredInstallPrompt = event;
+                installBtn?.classList.remove('hidden');
+            });
+
+            installBtn?.addEventListener('click', async () => {
+                if (deferredInstallPrompt) {
+                    deferredInstallPrompt.prompt();
+                    await deferredInstallPrompt.userChoice;
+                    deferredInstallPrompt = null;
+                    installBtn.classList.add('hidden');
+                } else if (guideModal && typeof guideModal.showModal === 'function') {
+                    guideModal.showModal();
+                }
+            });
+
+            document.getElementById('closeInstallGuideBtn')?.addEventListener('click', () => {
+                guideModal?.close();
+            });
+        }
+
+        function updateScanTracker(stepData) {
+            const card = document.getElementById('docScanTracker');
+            const titleEl = document.getElementById('scanStageTitle');
+            const badgeEl = document.getElementById('scanStageBadge');
+            const subEl = document.getElementById('scanStageSub');
+            const pctEl = document.getElementById('scanStagePct');
+            const fillEl = document.getElementById('scanProgressFill');
+            if (!card) return;
+
+            card.classList.remove('hidden');
+            if (titleEl && stepData.title) titleEl.textContent = stepData.title;
+            if (badgeEl && stepData.badge) badgeEl.textContent = stepData.badge;
+            if (subEl && stepData.sub) subEl.textContent = stepData.sub;
+            if (pctEl && typeof stepData.pct === 'number') pctEl.textContent = `${stepData.pct}%`;
+            if (fillEl && typeof stepData.pct === 'number') fillEl.style.width = `${stepData.pct}%`;
+
+            const stepOrder = ['reading', 'ocr_ingest', 'analyzing', 'complete'];
+            const activeIdx = stepOrder.indexOf(stepData.stage);
+            card.querySelectorAll('.doc-scan-step').forEach(el => {
+                const idx = stepOrder.indexOf(el.dataset.step);
+                el.classList.toggle('active', idx === activeIdx);
+                el.classList.toggle('done', idx >= 0 && idx < activeIdx);
+            });
+        }
+
+        async function handleUpload(event) {
+            event.preventDefault();
+            const fileInput = document.getElementById('pdfInput');
+            const consentCheck = document.getElementById('consentCheck');
+            const submitBtn = document.getElementById('pdfSubmitBtn');
+            const file = fileInput?.files?.[0];
+            const lang = window.getLang ? window.getLang() : 'en';
+
+            if (!file) {
+                window.showToast?.(window.t ? window.t('feedbackSelectPdfPrompt') : 'Please select a PDF or scanned image file.', 'error');
+                return;
+            }
+            if (!consentCheck?.checked) {
+                window.showToast?.(window.t ? window.t('feedbackConsentPrompt') : 'Please confirm privacy consent before uploading.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('document', file);
+            formData.append('consent', 'true');
+
+            if (submitBtn) submitBtn.disabled = true;
+            updateScanTracker({
+                stage: 'reading',
+                pct: 12,
+                badge: 'Uploading',
+                title: lang === 'te' ? `${file.name} అప్‌లోడ్ అవుతోంది...` : (lang === 'hi' ? `${file.name} अपलोड हो रहा है...` : `Uploading ${file.name}...`),
+                sub: lang === 'te' ? 'పత్రాన్ని పరిశీలిస్తున్నాం...' : (lang === 'hi' ? 'दस्तावेज़ की जांच हो रही है...' : 'Connecting to Flask OCR & Gemini pipeline...')
+            });
+
+            try {
+                const resp = await fetch("{{ url_for('simplify_stream') }}", {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken },
+                    body: formData
+                });
+
+                const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+                if (!resp.ok) {
+                    const errPayload = await safeFetch("{{ url_for('simplify') }}", {
+                        method: 'POST',
+                        body: formData
+                    });
+                    displayResult(errPayload);
+                    return;
+                }
+
+                if (ctype.includes('text/event-stream') && resp.body) {
+                    const reader = resp.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        buffer += decoder.decode(value, { stream: true });
+                        const frames = buffer.split('\n\n');
+                        buffer = frames.pop() || '';
+
+                        for (const frame of frames) {
+                            const lines = frame.split('\n');
+                            let evtName = 'message';
+                            let dataStr = '';
+                            for (const line of lines) {
+                                if (line.startsWith('event:')) evtName = line.slice(6).trim();
+                                if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+                            }
+                            if (!dataStr) continue;
+                            const payload = JSON.parse(dataStr);
+                            if (evtName === 'progress') {
+                                updateScanTracker(payload);
+                            } else if (evtName === 'error') {
+                                const msg = lang === 'en' ? (payload.error_en || payload.error) : (lang === 'hi' ? (payload.error_hi || payload.error_en || payload.error) : (payload.error || payload.error_en));
+                                window.showToast?.(msg, 'error');
+                            } else if (evtName === 'complete') {
+                                updateScanTracker({ stage: 'complete', pct: 100, badge: 'Done', title: payload.scheme_name, sub: 'Ready' });
+                                displayResult(payload);
+                            }
+                        }
+                    }
+                } else {
+                    const fallbackJson = await safeFetch("{{ url_for('simplify') }}", {
+                        method: 'POST',
+                        body: formData
+                    });
+                    displayResult(fallbackJson);
+                }
+            } catch (err) {
+                window.showToast?.(err.message || 'Document upload failed', 'error');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        }
+
+        async function sendQuickFeedback(ratingValue) {
+            const statusEl = document.getElementById('resultFeedbackStatus');
+            const isEn = window.getLang && window.getLang() === 'en';
+            if (!window.currentRequestId) {
+                if (statusEl) {
+                    statusEl.textContent = window.t ? window.t('feedbackSuccess') : (isEn ? 'Thank you!' : 'ధన్యవాదాలు!');
+                }
+                return;
+            }
+            if (statusEl) statusEl.textContent = window.t ? window.t('feedbackSaving') : 'Saving...';
+            try {
+                await safeFetch("{{ url_for('feedback') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ request_id: window.currentRequestId, rating: ratingValue })
+                });
+                if (statusEl) statusEl.textContent = window.t ? window.t('feedbackSuccess') : 'Saved!';
+            } catch (err) {
+                if (statusEl) statusEl.textContent = window.t ? window.t('feedbackError') : 'Error saving feedback';
+            }
+        }
+
+        function syncSchemeSelectDropdown(lang) {
+            const sel = document.getElementById('schemeSelect');
+            if (!sel || !window.schemesCatalog) return;
+            Array.from(sel.options).forEach(opt => {
+                if (!opt.value) return;
+                opt.textContent = window.getLocalizedSchemeName
+                    ? window.getLocalizedSchemeName(opt.value, lang)
+                    : opt.value;
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const initialLang = window.getLang ? window.getLang() : 'en';
+            window.SmartGovI18n?.syncLanguageButtons?.();
+            window.SmartGovI18n?.applyStaticTranslations();
+            syncSchemeSelectDropdown(initialLang);
+            setupVoice();
+            setupInstallPrompt();
+            renderSchemeCards(true);
+
+            if (typeof window.initInlineMap === 'function') {
+                setTimeout(() => window.initInlineMap(), 250);
+            }
+
+            document.getElementById('langEnBtn')?.addEventListener('click', () => {
+                window.SmartGovI18n?.setLanguage('en');
+            });
+            document.getElementById('langTeBtn')?.addEventListener('click', () => {
+                window.SmartGovI18n?.setLanguage('te');
+            });
+            document.getElementById('langHiBtn')?.addEventListener('click', () => {
+                window.SmartGovI18n?.setLanguage('hi');
+            });
+
+            function syncQuickQuestionsForLang(lang) {
+                document.querySelectorAll('.quick-q-btn').forEach(btn => {
+                    if (lang === 'te' && btn.dataset.questionTe) btn.dataset.question = btn.dataset.questionTe;
+                    else if (lang === 'hi' && btn.dataset.questionHi) btn.dataset.question = btn.dataset.questionHi;
+                    else if (btn.dataset.questionEn) btn.dataset.question = btn.dataset.questionEn;
                 });
             }
-        });
-    }
 
-    function restoreDocumentChecks() {
-        if (currentSchemeName) {
-            document.querySelectorAll('.checklist-item input[type="checkbox"]').forEach((checkbox, idx) => {
-                const saved = localStorage.getItem(`doc_check_${currentSchemeName}_${idx}`);
-                if (saved === 'true') checkbox.checked = true;
-            });
-        }
-    }
+            syncQuickQuestionsForLang(initialLang);
 
-    // Initialize initial language states on startup
-    if (window.SmartGovI18n) {
-        window.SmartGovI18n.applyStaticTranslations();
-        const activeLang = window.getLang ? window.getLang() : 'te';
-        const teBtn = document.getElementById('langTeBtn');
-        const enBtn = document.getElementById('langEnBtn');
-        if (teBtn && enBtn) {
-            if (activeLang === 'te') {
-                teBtn.classList.add('active');
-                teBtn.setAttribute('aria-pressed', 'true');
-                enBtn.classList.remove('active');
-                enBtn.setAttribute('aria-pressed', 'false');
-            } else {
-                enBtn.classList.add('active');
-                enBtn.setAttribute('aria-pressed', 'true');
-                teBtn.classList.remove('active');
-                teBtn.setAttribute('aria-pressed', 'false');
-            }
-        }
-    }
-
-    populateSchemeDropdown();
-    renderSchemeCards();
-    setupVoice();
-    setupInstallPrompt();
-
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register("{{ url_for('static', filename='service-worker.js') }}")
-            .then(reg => {
-                if (reg.active) {
-                    reg.active.postMessage({ type: 'CACHE_ALL_AUDIO' });
+            window.addEventListener('languagechange', (ev) => {
+                const activeLang = ev?.detail?.lang || (window.getLang ? window.getLang() : 'en');
+                syncSchemeSelectDropdown(activeLang);
+                syncQuickQuestionsForLang(activeLang);
+                renderSchemeCards(true);
+                if (window.currentSchemeName && !document.getElementById('resultArea')?.classList.contains('hidden')) {
+                    const activeData = window.schemesCatalog?.[window.currentSchemeName];
+                    if (activeData) displayResult({ ...activeData, scheme_name: window.currentSchemeName }, true);
                 }
-            })
-            .catch(() => {});
-    }
+            });
 
-    window.addEventListener('load', () => {
-        setTimeout(() => {
-            restoreEligibilityAnswers();
-            restoreDocumentChecks();
-        }, 300);
-    });
-</script>
+            const searchInput = document.getElementById('searchInput');
+            const clearBtn = document.getElementById('clearSearchBtn');
+            searchInput?.addEventListener('input', () => {
+                clearBtn?.classList.toggle('hidden', !searchInput.value.trim());
+                renderSchemeCards(true);
+            });
+            searchInput?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && searchInput.value.trim() && window.SmartGovUX?.addRecentSearch) {
+                    window.SmartGovUX.addRecentSearch(searchInput.value.trim());
+                }
+            });
+            document.getElementById('searchSubmitBtn')?.addEventListener('click', () => {
+                if (searchInput?.value.trim() && window.SmartGovUX?.addRecentSearch) {
+                    window.SmartGovUX.addRecentSearch(searchInput.value.trim());
+                }
+                renderSchemeCards(true);
+            });
+            clearBtn?.addEventListener('click', () => {
+                if (searchInput) searchInput.value = '';
+                activeNeedQuery = '';
+                clearBtn.classList.add('hidden');
+                document.querySelectorAll('.symptom-chip').forEach(c => c.classList.remove('active'));
+                renderSchemeCards(true);
+            });
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentFilter = btn.dataset.filter || 'all';
+                    renderSchemeCards(true);
+                });
+            });
+
+            document.getElementById('quickNeedChipsBar')?.addEventListener('click', (e) => {
+                const chip = e.target.closest('.symptom-chip');
+                if (!chip) return;
+                const wasActive = chip.classList.contains('active');
+                document.querySelectorAll('.symptom-chip').forEach(c => c.classList.remove('active'));
+                if (!wasActive) {
+                    chip.classList.add('active');
+                    activeNeedQuery = chip.dataset.need || '';
+                    if (searchInput) searchInput.value = '';
+                } else {
+                    activeNeedQuery = '';
+                }
+                renderSchemeCards(true);
+            });
+
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    window.SmartGovUX?.renderSymptomResults(card.dataset.symptom);
+                });
+            });
+
+            document.getElementById('schemeGrid')?.addEventListener('click', (e) => {
+                if (e.target.closest('.favorite-btn')) return;
+                const card = e.target.closest('.scheme-card');
+                if (card && card.dataset.scheme) {
+                    fetchScheme(card.dataset.scheme);
+                }
+            });
+
+            document.getElementById('showSelectedBtn')?.addEventListener('click', () => {
+                const selected = document.getElementById('schemeSelect')?.value;
+                if (selected) fetchScheme(selected);
+            });
+
+            const pdfInput = document.getElementById('pdfInput');
+            const previewBox = document.getElementById('documentPreviewBox');
+            pdfInput?.addEventListener('change', () => {
+                const file = pdfInput.files?.[0];
+                if (!file || !previewBox) return;
+                previewBox.classList.remove('hidden');
+                const nameEl = document.getElementById('previewFileName');
+                const metaEl = document.getElementById('previewFileMeta');
+                const thumbEl = document.getElementById('previewThumbBox');
+                if (nameEl) nameEl.textContent = file.name;
+                if (metaEl) metaEl.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+                if (thumbEl) {
+                    if (file.type.startsWith('image/')) {
+                        const objUrl = URL.createObjectURL(file);
+                        thumbEl.innerHTML = `<img src="${objUrl}" alt="Preview" style="width:44px;height:44px;object-fit:cover;">`;
+                    } else {
+                        thumbEl.textContent = '📄';
+                    }
+                }
+            });
+
+            document.getElementById('clearFilePreviewBtn')?.addEventListener('click', () => {
+                if (pdfInput) pdfInput.value = '';
+                previewBox?.classList.add('hidden');
+            });
+
+            document.getElementById('pdfUploadForm')?.addEventListener('submit', handleUpload);
+
+            document.getElementById('offlineRefreshBtn')?.addEventListener('click', () => {
+                window.forceSyncOfflineCache?.();
+            });
+
+            document.getElementById('openEmergencyModalBtn')?.addEventListener('click', () => {
+                document.getElementById('emergencyModal')?.showModal();
+            });
+            document.getElementById('closeEmergencyModalBtn')?.addEventListener('click', () => {
+                document.getElementById('emergencyModal')?.close();
+            });
+
+            document.getElementById('speakResultBtn')?.addEventListener('click', (e) => {
+                window.speakPageAloud?.(e.currentTarget);
+            });
+            document.getElementById('audioEligBtn')?.addEventListener('click', (e) => {
+                window.speakText?.(document.getElementById('resElig')?.textContent || '', undefined, e.currentTarget);
+            });
+            document.getElementById('audioBenBtn')?.addEventListener('click', (e) => {
+                window.speakText?.(document.getElementById('resBenefits')?.textContent || '', undefined, e.currentTarget);
+            });
+            document.getElementById('audioDocBtn')?.addEventListener('click', (e) => {
+                window.speakText?.(document.getElementById('resDocs')?.textContent || '', undefined, e.currentTarget);
+            });
+            document.getElementById('audioStepsBtn')?.addEventListener('click', (e) => {
+                window.speakText?.(document.getElementById('resSteps')?.textContent || '', undefined, e.currentTarget);
+            });
+
+            document.getElementById('openPortalBtn')?.addEventListener('click', (e) => {
+                const btn = e.currentTarget;
+                const url = btn.dataset.portalUrl;
+                const title = btn.dataset.portalTitle || 'Official Portal';
+                if (url && typeof window.openInAppPortal === 'function') {
+                    window.openInAppPortal(url, title);
+                } else if (url) {
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                }
+            });
+
+            document.getElementById('quickFbGoodBtn')?.addEventListener('click', () => sendQuickFeedback(5));
+            document.getElementById('quickFbBadBtn')?.addEventListener('click', () => sendQuickFeedback(2));
+        });
+    </script>
 </body>
 </html>

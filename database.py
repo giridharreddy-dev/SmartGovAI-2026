@@ -204,3 +204,95 @@ def get_dashboard_metrics() -> dict:
             "avg_rating": 0.0,
             "total_shares": 0
         }
+
+
+_EXPLORER_TABLES = {
+    "requests": ("id", "scheme_name", "source", "timestamp"),
+    "feedback": ("id", "request_id", "rating", "comment", "timestamp"),
+    "staff_feedback": ("id", "scheme_name", "village", "feedback_text", "issue_type", "timestamp"),
+    "whatsapp_shares": ("id", "scheme_name", "timestamp"),
+}
+
+
+def get_analytics_summary() -> dict[str, Any]:
+    """Return extended SQLite analytics counts and recent rows for the Admin Dashboard."""
+    summary: dict[str, Any] = {
+        "metrics": get_dashboard_metrics(),
+        "counts": {
+            "requests": 0,
+            "feedback": 0,
+            "staff_feedback": 0,
+            "whatsapp_shares": 0,
+        },
+        "recent_feedback": [],
+        "recent_staff_reports": [],
+    }
+    try:
+        with get_connection() as conn:
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            for table in _EXPLORER_TABLES:
+                cur.execute(f"SELECT COUNT(id) AS cnt FROM {table}")  # noqa: S608 - allowlisted
+                summary["counts"][table] = cur.fetchone()["cnt"] or 0
+
+            cur.execute(
+                """
+                SELECT f.id, f.request_id, r.scheme_name, f.rating, f.comment, f.timestamp
+                FROM feedback f
+                LEFT JOIN requests r ON r.id = f.request_id
+                ORDER BY f.id DESC
+                LIMIT 20
+                """
+            )
+            summary["recent_feedback"] = [dict(row) for row in cur.fetchall()]
+
+            cur.execute(
+                """
+                SELECT id, scheme_name, village, feedback_text, issue_type, timestamp
+                FROM staff_feedback
+                ORDER BY id DESC
+                LIMIT 20
+                """
+            )
+            summary["recent_staff_reports"] = [dict(row) for row in cur.fetchall()]
+    except sqlite3.Error as exc:
+        logger.exception("Failed to load extended analytics summary: %s", exc)
+    return summary
+
+
+def list_table_rows(table_name: str, limit: int = 100) -> list[dict[str, Any]] | None:
+    """List rows from an allowlisted SQLite table for Admin Explorer."""
+    if table_name not in _EXPLORER_TABLES:
+        return None
+    safe_limit = max(1, min(int(limit), 250))
+    cols = ", ".join(_EXPLORER_TABLES[table_name])
+    try:
+        with get_connection() as conn:
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            cur.execute(
+                f"SELECT {cols} FROM {table_name} ORDER BY id DESC LIMIT ?",  # noqa: S608 - allowlisted
+                (safe_limit,),
+            )
+            return [dict(row) for row in cur.fetchall()]
+    except sqlite3.Error as exc:
+        logger.exception("Failed to query table '%s': %s", table_name, exc)
+        return []
+
+
+def delete_table_row(table_name: str, row_id: int) -> bool:
+    """Delete a row by ID from an allowlisted feedback/report SQLite table."""
+    if table_name not in {"feedback", "staff_feedback", "whatsapp_shares"}:
+        return False
+    try:
+        with get_connection() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                f"DELETE FROM {table_name} WHERE id = ?",  # noqa: S608 - allowlisted
+                (int(row_id),),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+    except sqlite3.Error as exc:
+        logger.exception("Failed to delete row %s from '%s': %s", row_id, table_name, exc)
+        return False

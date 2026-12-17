@@ -26,7 +26,7 @@ from api_helpers import (
 from config import (
     AUDIO_DIR,
     DEBUG_MODE,
-    MAX_UPLOAD_SIZE,
+    MAX_STREAM_UPLOAD_SIZE,
     SERVER_HOST,
     SERVER_PORT,
     UPLOAD_DIR,
@@ -125,7 +125,8 @@ def _register_request_hooks(flask_app: Flask) -> None:
             "font-src 'self' https://fonts.gstatic.com; "
             "connect-src 'self'; "
             "media-src 'self'; "
-            "img-src 'self' data: https://*.tile.openstreetmap.org;"
+            "frame-src 'self'; "
+            "img-src 'self' data: blob: https://*.tile.openstreetmap.org;"
         )
         response.headers.setdefault("Content-Security-Policy", csp_policy)
         return response
@@ -136,9 +137,9 @@ def _register_error_handlers(flask_app: Flask) -> None:
 
     @flask_app.errorhandler(413)
     def too_large(_error: Any) -> Any:
-        size_mb = MAX_UPLOAD_SIZE // (1024 * 1024)
+        size_mb = MAX_STREAM_UPLOAD_SIZE // (1024 * 1024)
         return api_error(
-            f"File too large. Please upload a PDF below {size_mb} MB.",
+            f"File too large. Please upload a document below {size_mb} MB.",
             413,
             error_code="PAYLOAD_TOO_LARGE",
         )
@@ -167,7 +168,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     rate_settings = get_rate_limit_settings()
 
     flask_app.config.update(
-        MAX_CONTENT_LENGTH=MAX_UPLOAD_SIZE,
+        MAX_CONTENT_LENGTH=MAX_STREAM_UPLOAD_SIZE,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "0").lower()

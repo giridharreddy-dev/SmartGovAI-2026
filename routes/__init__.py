@@ -33,7 +33,16 @@ LEGACY_ENDPOINT_ALIASES = {
     "staff_report": "feedback.staff_report",
     "admin_login": "admin.admin_login",
     "admin_logout": "admin.admin_logout",
+    "admin_dashboard": "admin.admin_dashboard",
     "analytics": "admin.analytics",
+    "api_schemes": "public.api_schemes",
+    "api_schemes_summary": "public.api_schemes_summary",
+    "api_schemes_batch": "public.api_schemes_batch",
+    "api_facilities_nearby": "public.api_facilities_nearby",
+    "api_proxy_portal": "public.api_proxy_portal",
+    "download_scheme_pdf": "public.download_scheme_pdf",
+    "api_chat": "ai.api_chat",
+    "simplify_stream": "ai.simplify_stream",
 }
 
 

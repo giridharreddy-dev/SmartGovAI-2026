@@ -7,6 +7,7 @@ from typing import Any
 
 from config import SCHEMES_DIR
 from logger_config import logger
+from services.scheme_metadata import enrich_scheme_entry
 from utils import generate_slug, safe_url
 
 
@@ -100,6 +101,7 @@ def load_schemes() -> dict[str, Any]:
 
     for scheme_name, scheme_data in merged_schemes.items():
         scheme_data["slug"] = generate_slug(scheme_name)
+        enrich_scheme_entry(scheme_name, scheme_data)
 
     return merged_schemes
 

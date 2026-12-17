@@ -1,113 +1,145 @@
 <!DOCTYPE html>
-<html lang="te">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ఆఫ్‌లైన్ మోడ్ | SmartGov Health</title>
+    <title>Offline Mode | SmartGovAI Health</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icon.svg') }}">
     <style>
         :root {
-            --bg: #f7f5ef;
+            --bg: #f4f6f9;
             --surface: #ffffff;
-            --ink: #17211d;
-            --green: #176b5b;
-            --green-dark: #0d4b40;
+            --ink: #0f172a;
+            --primary: #0f4a7c;
+            --primary-dark: #093254;
+            --muted: #475569;
+            --border: #cbd5e1;
         }
         * { box-sizing: border-box; }
         body {
             margin: 0;
             min-height: 100vh;
-            background: var(--bg);
+            background: linear-gradient(135deg, #f4f6f9 0%, #e0f2fe 100%);
             color: var(--ink);
             font-family: "Noto Sans Telugu", "Nirmala UI", "Segoe UI", Arial, sans-serif;
-            font-size: 18px;
+            font-size: 17px;
             line-height: 1.6;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: 20px;
         }
         .offline-container {
             background: var(--surface);
-            border-radius: 12px;
-            padding: 40px 24px;
-            max-width: 500px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 36px 28px;
+            max-width: 520px;
+            width: 100%;
             text-align: center;
-            box-shadow: 0 10px 22px rgba(23, 33, 29, 0.08);
+            box-shadow: 0 18px 40px rgba(15, 74, 124, 0.12);
         }
-        .offline-icon {
-            font-size: 64px;
-            margin-bottom: 20px;
-        }
-        h1 {
-            color: var(--green-dark);
-            font-size: 28px;
-            margin: 0 0 16px;
-        }
-        p {
-            color: #59665f;
-            margin: 12px 0;
-            line-height: 1.8;
-        }
+        .offline-icon { font-size: 56px; margin-bottom: 12px; }
+        h1 { color: var(--primary); font-size: 1.7rem; margin: 0 0 10px; }
+        p { color: var(--muted); margin: 8px 0; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 22px; }
         .button {
-            display: inline-block;
-            min-height: 52px;
-            padding: 14px 24px;
-            margin-top: 24px;
-            background: var(--green);
-            color: white;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding: 12px 22px;
+            background: var(--primary);
+            color: #ffffff;
             border: none;
-            border-radius: 8px;
-            font-size: 16px;
+            border-radius: 10px;
+            font-size: 1rem;
             font-weight: 800;
             cursor: pointer;
             text-decoration: none;
-            transition: opacity 0.2s;
         }
-        .button:hover {
-            opacity: 0.9;
-        }
+        .button.secondary { background: #1e6091; }
         .tips {
-            margin-top: 32px;
-            padding: 20px;
-            background: #f0f0f0;
-            border-radius: 8px;
+            margin-top: 24px;
+            padding: 16px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
             text-align: left;
         }
-        .tips strong {
-            color: var(--green-dark);
-            display: block;
-            margin-bottom: 12px;
-        }
-        .tips ul {
-            margin: 0;
-            padding-left: 20px;
-        }
-        .tips li {
-            margin-bottom: 8px;
-            color: #59665f;
-        }
+        .tips strong { color: var(--primary); display: block; margin-bottom: 8px; }
+        .tips ul { margin: 0; padding-left: 20px; color: var(--muted); }
+        .tips li { margin-bottom: 6px; }
     </style>
 </head>
 <body>
-    <div class="offline-container">
+    <main class="offline-container">
         <div class="offline-icon">📡</div>
-        <h1>ఆఫ్‌లైన్ మోడ్</h1>
-        <p>వర్తమానానికి ఇంటర్నెట్ కనెక్షన్ లేదు.</p>
-        <p>కాష్‌ చేసిన సమాచారం ఉపయోగించడానికి హోమ్ పేజీకి తిరిగి వెళ్లండి.</p>
-        
-        <a class="button" href="/">🏠 హోమ్‌కు తిరిగి వెళ్లండి</a>
-        <a class="button" href="" style="background: #245a8d; margin-left: 10px;">🔄 తిరిగి ప్రయత్నించండి</a>
-        
+        <h1 id="offlineHeading">Offline Mode</h1>
+        <p id="offlineDesc1">You are currently offline or this page could not be loaded without internet access.</p>
+        <p id="offlineDesc2">Return to the home page to browse cached government health scheme details offline.</p>
+
+        <div class="actions">
+            <a class="button" id="offlineHomeBtn" href="{{ url_for('index') }}">🏠 Back to Home</a>
+            <button type="button" id="retryOfflineBtn" class="button secondary">🔄 Retry Connection</button>
+        </div>
+
         <div class="tips">
-            <strong>💡 చిట్కాలు:</strong>
-            <ul>
-                <li>WiFi లేదా మోబైల్ డేటా కనెక్ట్ చేయండి</li>
-                <li>అన్ని అందుబాటులో ఉన్న పథకాలను హోమ్‌లో చూడవచ్చు</li>
-                <li>ఆడియో ఫైलుల కోసం ఇంటర్నెట్ అవసరం</li>
-                <li>మీ సమాధానాలు స్వయంచాలకంగా సేవ్ చేయబడతాయి</li>
+            <strong id="offlineTipsTitle">💡 Quick Emergency &amp; Offline Tips:</strong>
+            <ul id="offlineTipsList">
+                <li>Call <strong>108</strong> for 24/7 free emergency ambulance assistance.</li>
+                <li>Call <strong>104</strong> for free health advice and government scheme information.</li>
+                <li>Health scheme information is automatically saved for offline viewing whenever you visit online.</li>
             </ul>
         </div>
-    </div>
+    </main>
+    <script nonce="{{ g.csp_nonce if g and g.csp_nonce is defined else '' }}">
+        (function () {
+            let lang = 'en';
+            try { lang = localStorage.getItem('smartgov_lang') || 'en'; } catch (e) {}
+            const copy = {
+                te: {
+                    title: 'ఆఫ్‌లైన్ మోడ్ | SmartGovAI',
+                    h1: 'ఆఫ్‌లైన్ మోడ్',
+                    p1: 'ప్రస్తుతం ఇంటర్నెట్ కనెక్షన్ అందుబాటులో లేదు లేదా ఈ పేజీ లోడ్ కాలేదు.',
+                    p2: 'కాష్ చేసిన ఆరోగ్య పథకాల సమాచారాన్ని చూడటానికి హోమ్ పేజీకి వెళ్లండి.',
+                    home: '🏠 హోమ్‌కు తిరిగి వెళ్లండి',
+                    retry: '🔄 తిరిగి ప్రయత్నించండి',
+                    tips: '💡 సహాయ చిట్కాలు:',
+                    li1: 'అత్యవసర అంబులెన్స్ కోసం <strong>108</strong> కు కాల్ చేయండి.',
+                    li2: 'ఆరోగ్య సలహాల కోసం <strong>104</strong> కు కాల్ చేయండి.',
+                    li3: 'ఇంటర్నెట్ ఉన్నప్పుడు పథకాల సమాచారం స్వయంచాలకంగా సేవ్ అవుతుంది.'
+                },
+                hi: {
+                    title: 'ऑफ़लाइन मोड | SmartGovAI',
+                    h1: 'ऑफ़लाइन मोड',
+                    p1: 'वर्तमान में इंटरनेट कनेक्शन उपलब्ध नहीं है या यह पृष्ठ लोड नहीं हो सका।',
+                    p2: 'सहेजी गई स्वास्थ्य योजनाओं की जानकारी देखने के लिए होम पेज पर लौटें।',
+                    home: '🏠 होम पेज पर लौटें',
+                    retry: '🔄 पुनः प्रयास करें',
+                    tips: '💡 त्वरित सहायता सुझाव:',
+                    li1: '24/7 मुफ्त आपातकालीन एम्बुलेंस के लिए <strong>108</strong> पर कॉल करें।',
+                    li2: 'स्वास्थ्य सलाह और योजना जानकारी के लिए <strong>104</strong> पर कॉल करें।',
+                    li3: 'ऑनलाइन होने पर योजनाओं का डेटा ऑफ़लाइन उपयोग के लिए स्वतः सहेजा जाता है।'
+                }
+            };
+            if (copy[lang]) {
+                const c = copy[lang];
+                document.documentElement.lang = lang;
+                document.title = c.title;
+                document.getElementById('offlineHeading').textContent = c.h1;
+                document.getElementById('offlineDesc1').textContent = c.p1;
+                document.getElementById('offlineDesc2').textContent = c.p2;
+                document.getElementById('offlineHomeBtn').textContent = c.home;
+                document.getElementById('retryOfflineBtn').textContent = c.retry;
+                document.getElementById('offlineTipsTitle').textContent = c.tips;
+                const ul = document.getElementById('offlineTipsList');
+                ul.innerHTML = '<li>' + c.li1 + '</li><li>' + c.li2 + '</li><li>' + c.li3 + '</li>';
+            }
+            document.getElementById('retryOfflineBtn')?.addEventListener('click', function () {
+                window.location.reload();
+            });
+        })();
+    </script>
 </body>
 </html>
